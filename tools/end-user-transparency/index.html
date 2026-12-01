@@ -6,216 +6,352 @@
 <title>End User Transparency</title>
 <style>
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5d6675; --line: #e3e6eb;
-  --accent: #3b5bdb; --accent-soft: #e8edff; --good: #2b8a3e; --warn: #c2410c; --code: #f1f3f6;
-  --low: #2b8a3e; --med: #b7791f; --high: #c92a2a;
+  --bg: #f5f6f8; --panel: #fff; --ink: #18202c; --muted: #5b6474; --faint: #8a93a3; --line: #e4e7ec;
+  --accent: #3355d6; --accent-soft: #eaefff; --code: #f2f4f7;
+  --low: #23864a; --low-soft: #e6f4ec; --medium: #b06d00; --medium-soft: #fdf1dc; --high: #c42b2b; --high-soft: #fde8e8;
+  --ok: #23864a; --warn: #c2410c; --radius: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12151b; --panel: #1a1e26; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2a303b;
-    --accent: #8ea2ff; --accent-soft: #232b45; --good: #69db7c; --warn: #ffa94d; --code: #222733;
-    --low: #69db7c; --med: #ffd43b; --high: #ff8787;
+    --bg: #111419; --panel: #191d24; --ink: #e7eaf0; --muted: #a0a8b6; --faint: #6f7888; --line: #2a303a;
+    --accent: #8fa3ff; --accent-soft: #222a44; --code: #20252e;
+    --low: #62d18f; --low-soft: #183326; --medium: #f2b84b; --medium-soft: #3a2e14; --high: #ff8a8a; --high-soft: #3d1c1c;
+    --ok: #62d18f; --warn: #ffa260;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
-header { padding: 20px 24px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
-h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
-.sub { color: var(--muted); margin-top: 2px; }
-.stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 130px; }
-.stat b { display: block; font-size: 18px; }
-.stat span { color: var(--muted); font-size: 12px; }
-.wrap { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 150px); }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+button { font: inherit; cursor: pointer; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+
+/* Header */
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line); padding: 30px 24px 12px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand h1 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+.brand div { color: var(--muted); font-size: 12px; }
+.spacer { flex: 1; }
+.seg { display: inline-flex; background: var(--code); border-radius: 9px; padding: 3px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 5px 14px; border-radius: 7px; font-weight: 500; }
+.seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.search { width: 220px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); }
+
+/* Shared */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.lv-low { background: var(--low-soft); color: var(--low); } .lv-medium { background: var(--medium-soft); color: var(--medium); } .lv-high { background: var(--high-soft); color: var(--high); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.low { background: var(--low); } .dot.medium { background: var(--medium); } .dot.high { background: var(--high); }
+.ok { color: var(--ok); } .warn { color: var(--warn); }
+.check::before { content: "✓ "; font-weight: 700; }
+h2 { font-size: 15px; margin: 0 0 4px; } h3 { font-size: 13px; margin: 16px 0 6px; }
+ul.plain { margin: 4px 0; padding-left: 18px; } ul.plain li { margin: 2px 0; }
+
+/* Simple mode */
+.simple { max-width: 980px; margin: 0 auto; padding: 22px 24px 60px; }
+.hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: center; }
+.hero .big { font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+.levelbar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--code); margin: 10px 0 8px; }
+.levelbar span { display: block; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend b { color: var(--ink); }
+.facts div { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+.facts div:last-child { border-bottom: 0; }
+.theme { margin-top: 22px; }
+.theme-head { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 8px; flex-wrap: wrap; }
+.theme-head h2 { margin: 0; }
+.rows { padding: 4px 0; }
+.row { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; padding: 11px 18px; border-top: 1px solid var(--line); cursor: pointer; align-items: start; }
+.row:first-child { border-top: 0; }
+.row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.row .dot { margin-top: 7px; }
+.row .t { font-weight: 600; }
+.row .s { color: var(--muted); font-size: 13px; }
+.row .meta { text-align: right; font-size: 12px; color: var(--faint); white-space: nowrap; }
+.expand { grid-column: 2 / 4; padding: 6px 0 4px; cursor: default; }
+.expand .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+.quote { border-left: 3px solid var(--accent); padding: 4px 12px; margin: 8px 0; color: var(--ink); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.linkbtn { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 500; }
+.foot { margin-top: 26px; color: var(--faint); font-size: 12px; text-align: center; }
+
+/* Detailed mode */
+.detail { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 77px); }
 aside { border-right: 1px solid var(--line); overflow: auto; background: var(--panel); }
-.search { position: sticky; top: 0; background: var(--panel); padding: 10px; border-bottom: 1px solid var(--line); }
-.search input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
-.group { padding: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.item { padding: 8px 12px; cursor: pointer; border-left: 3px solid transparent; }
-.item:hover { background: var(--bg); }
-.item.sel { background: var(--accent-soft); border-left-color: var(--accent); }
-.item .t { font-weight: 500; }
-.item .m { color: var(--muted); font-size: 12px; }
-.off { opacity: .55; }
-main { overflow: auto; padding: 20px 24px 40px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
-.card h2 { margin: 0 0 8px; font-size: 16px; }
-.card h3 { margin: 14px 0 4px; font-size: 13px; }
-.card h3:first-child { margin-top: 0; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
-.chip { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
-pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
-pre { background: var(--code); padding: 10px 12px; border-radius: 8px; overflow: auto; max-height: 320px; margin: 0; white-space: pre-wrap; word-break: break-word; }
-button { font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-button.ghost { background: transparent; color: var(--accent); }
-button:disabled { opacity: .6; cursor: progress; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.grp { padding: 14px 16px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.item { display: flex; gap: 9px; padding: 7px 16px; cursor: pointer; border-left: 3px solid transparent; align-items: baseline; }
+.item:hover { background: var(--bg); } .item.sel { background: var(--accent-soft); border-left-color: var(--accent); }
+.item .dot { transform: translateY(-1px); }
+.item .t { font-size: 13px; } .item .m { font-size: 11px; color: var(--faint); }
+.item.off { opacity: .55; }
+main.pane { overflow: auto; padding: 22px 26px 50px; }
+main.pane .card { margin-bottom: 14px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chip { background: var(--code); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); }
+pre { background: var(--code); padding: 12px 14px; border-radius: 9px; overflow: auto; max-height: 340px; margin: 0; white-space: pre-wrap; word-break: break-word; }
+.tablewrap { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
 table { border-collapse: collapse; width: 100%; font-size: 12px; }
-th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 90px; max-width: 360px; overflow-wrap: anywhere; }
-th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
-.tablewrap { max-height: 380px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
-.md ul { margin: 4px 0 8px; padding-left: 20px; }
-.md p { margin: 4px 0; }
-.lvl { font-weight: 600; }
-.lvl.Low { color: var(--low); } .lvl.Medium { color: var(--med); } .lvl.High { color: var(--high); }
-.muted { color: var(--muted); }
-.add { color: var(--good); } .rem { color: var(--warn); }
-details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
-svg.spark { display: block; }
-.empty { color: var(--muted); padding: 40px; text-align: center; }
+th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 80px; max-width: 380px; overflow-wrap: anywhere; }
+th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; z-index: 1; }
+td table { font-size: 11px; width: auto; } td table th { position: static; }
+/* Unpacked JSON: size to content so short values do not wrap, and let the cell grow. */
+td table td, td table th { min-width: 0; max-width: 260px; white-space: nowrap; }
+td:has(> table) { max-width: none; }
+.spark { display: block; margin-top: 12px; }
+.headrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 500; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: .6; cursor: progress; }
+details summary { cursor: pointer; color: var(--accent); margin: 8px 0 6px; font-weight: 500; }
+.md h3:first-child { margin-top: 0; } .md p { margin: 4px 0; } .md ul { margin: 4px 0; padding-left: 18px; }
+.empty { padding: 60px 20px; text-align: center; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .hero, .expand .grid2 { grid-template-columns: 1fr; }
+  .detail { grid-template-columns: 1fr; height: auto; } aside { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .search { width: 100%; } .row { grid-template-columns: 14px 1fr; } .row .meta { display: none; }
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>End User Transparency</h1>
-  <div class="sub">Every Fleet report that runs on this Mac: what it looks at, how often, and the exact data it sent to your organization.</div>
-  <div class="stats" id="stats"></div>
+  <div class="brand"><h1>End User Transparency</h1><div>What your organization's device management sees on this Mac</div></div>
+  <div class="spacer"></div>
+  <input class="search" id="q" placeholder="Search reports" autocomplete="off" aria-label="Search reports">
+  <div class="seg" role="tablist" aria-label="View">
+    <button id="mSimple" role="tab">Simple</button><button id="mDetail" role="tab">Detailed</button>
+  </div>
 </header>
-<div class="wrap">
-  <aside>
-    <div class="search"><input id="q" placeholder="Filter reports" autocomplete="off"></div>
-    <div class="item" id="ovItem"><div class="t">Overview</div><div class="m">Everything in plain language</div></div>
-    <div id="list"></div>
-  </aside>
-  <main id="main"><div class="empty">Loading…</div></main>
-</div>
+<div id="root"><div class="empty">Reading Fleet's logs…</div></div>
+
 <script>
-let DATA = null, SEL = "__overview__";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const ago = t => { if (!t) return "never"; const s = Date.now()/1000 - t;
-  if (s < 90) return Math.round(s) + "s ago"; if (s < 5400) return Math.round(s/60) + " min ago";
-  if (s < 129600) return Math.round(s/3600) + " h ago"; return Math.round(s/86400) + " days ago"; };
-const when = t => t ? new Date(t*1000).toLocaleString() : "never";
+const bridge = window.webkit?.messageHandlers?.eut;
+const send = m => bridge && bridge.postMessage(m);
+const LV = { low: "Low", medium: "Medium", high: "High" };
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
+const ago = t => { if (!t) return "never"; const s = Date.now() / 1000 - t;
+  if (s < 90) return "just now"; if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 129600) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " days ago"; };
+const when = t => t ? new Date(t * 1000).toLocaleString() : "never";
 
-function md(text) {
-  // Small Markdown subset: headings, bullets, bold, inline code.
-  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\b(Low|Medium|High)\b(?=[\s.:,]|$)/, '<span class="lvl $1">$1</span>');
-  let html = "", inList = false;
-  for (const line of (text || "").split("\n")) {
-    const h = line.match(/^#{1,4}\s+(.*)/), li = line.match(/^\s*[-*]\s+(.*)/);
-    if (!li && inList) { html += "</ul>"; inList = false; }
-    if (h) html += `<h3>${inline(h[1])}</h3>`;
-    else if (li) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inline(li[1])}</li>`; }
-    else if (line.trim()) html += `<p>${inline(line)}</p>`;
-  }
-  return html + (inList ? "</ul>" : "");
+let D = null, MODE = "simple", SEL = null, OPEN = null;
+const AI = {};
+{ const h = new URLSearchParams(location.hash.slice(1)); if (h.get("mode")) MODE = h.get("mode"); if (h.get("report")) SEL = h.get("report"); if (h.get("open")) OPEN = h.get("open"); }
+
+window.eut = {
+  setData(d) { const first = !D; D = d; if (first && !location.hash.includes("mode=")) MODE = d.mode || "simple"; render(); },
+  aiResult(r) { AI[r.name] = r; if (SEL === r.name) render(); },
+};
+
+function setMode(m) { MODE = m; send({ type: "mode", mode: m }); render(); $("#root").scrollTop = 0; window.scrollTo(0, 0); }
+$("#mSimple").onclick = () => setMode("simple");
+$("#mDetail").onclick = () => setMode("detailed");
+$("#q").oninput = () => render();
+
+function filtered() {
+  const q = $("#q").value.trim().toLowerCase();
+  return D.reports.filter(r => !q || (r.title + " " + r.explanation.sentence + " " + (r.published?.description || "") + " " + r.query).toLowerCase().includes(q));
+}
+function byTheme(list) {
+  const order = D.summary.themes.map(t => t.theme);
+  const groups = {};
+  for (const r of list) (groups[r.explanation.theme] ??= []).push(r);
+  return Object.entries(groups).sort((a, b) => (order.indexOf(a[0]) + 99 * (order.indexOf(a[0]) < 0)) - (order.indexOf(b[0]) + 99 * (order.indexOf(b[0]) < 0)));
+}
+function verifiedBadge(r, long) {
+  const m = r.published?.sql_matches;
+  if (m === true) return `<span class="ok check" title="The SQL on this Mac is the SQL published in your organization's GitOps repository">${long ? "Matches the published definition" : "Verified"}</span>`;
+  if (m === false) return `<span class="warn">SQL differs from the published definition</span>`;
+  return long ? `<span class="faint">No published definition to compare</span>` : "";
 }
 
-async function load() {
-  const r = await fetch("/api/data"); DATA = await r.json(); render();
-}
-
-function render(sideOnly = false) {
-  const reps = DATA.reports, live = reps.filter(r => r.scheduled);
-  const perDay = live.reduce((a, r) => a + (+r.interval > 0 ? 86400 / +r.interval : 0), 0);
-  const rows = live.reduce((a, r) => a + r.latest_rows.length, 0);
-  $("#stats").innerHTML = [
-    [live.length, "reports scheduled"], [Math.round(perDay).toLocaleString(), "report runs per day"],
-    [rows.toLocaleString(), "rows in latest results"], [ago(DATA.collected_at), "data refreshed"],
-  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
-
-  const q = $("#q").value.toLowerCase();
-  let html = "", grp = null;
-  for (const r of reps) {
-    if (q && !(r.title + r.query + r.scope).toLowerCase().includes(q)) continue;
-    if (r.scope !== grp) { grp = r.scope; html += `<div class="group">${esc(grp)}</div>`; }
-    html += `<div class="item ${r.name === SEL ? "sel" : ""} ${r.scheduled ? "" : "off"}" data-n="${esc(r.name)}">
-      <div class="t">${esc(r.title)}</div>
-      <div class="m">${r.scheduled ? esc(r.interval_human) : "no longer scheduled"} · ${r.latest_rows.length} rows · ${ago(r.latest_time)}</div></div>`;
-  }
-  $("#list").innerHTML = html || '<div class="empty">No matches</div>';
-  $("#ovItem").classList.toggle("sel", SEL === "__overview__");
-  document.querySelectorAll(".item[data-n]").forEach(el => el.onclick = () => { SEL = el.dataset.n; render(); });
-  if (sideOnly) return;
-  SEL === "__overview__" ? renderOverview() : renderReport(reps.find(r => r.name === SEL));
-}
-
-function renderOverview() {
-  if (!DATA.reports.length) {
-    $("#main").innerHTML = `<div class="card"><h2>No data yet</h2><p class="muted">The collector copies Fleet's logs every 30 seconds after you approve the admin prompt. If you declined it, quit and reopen the app.</p></div>`;
+function render() {
+  $("#mSimple").classList.toggle("on", MODE === "simple");
+  $("#mDetail").classList.toggle("on", MODE !== "simple");
+  if (!D) return;
+  if (!D.reports.length) {
+    $("#root").innerHTML = `<div class="simple"><div class="card"><h2>No Fleet data yet</h2><p class="muted">The app copies Fleet's logs after you approve the password prompt. If you declined it, quit and reopen the app. If fleetd is not installed, there is nothing to show.</p></div></div>`;
     return;
   }
-  $("#main").innerHTML = `
-  <div class="card"><div class="row"><h2>What this Mac shares, in plain language</h2>
-    <button id="ovBtn">${DATA.overview ? "Regenerate" : "Explain everything"}</button></div>
-    <div class="md" id="ovText">${DATA.overview ? md(DATA.overview) : '<p class="muted">Claude reads every report on this Mac and writes a short overview. Nothing leaves this Mac except the prompt to Claude.</p>'}</div></div>
-  <div class="card"><h2>Why this app exists</h2><div class="md">
-    <p>Your organization uses Fleet to keep Macs secure and working. Fleet runs small, read-only questions called reports. This app shows you every one of them, with the exact answers your Mac sent.</p>
-    <ul><li><b>Nothing is hidden.</b> The data here comes straight from the files fleetd writes on this Mac, not from a description someone wrote.</li>
-    <li><b>You can check it yourself.</b> Open any report to see its SQL, its schedule, and the raw payload sent to Fleet.</li>
-    <li><b>Read-only.</b> This app only reads. It cannot change what Fleet collects.</li></ul>
-    <p class="muted">Not shown: live queries and policy checks that an admin runs on demand. Fleet does not log those on the Mac.</p></div></div>`;
-  $("#ovBtn").onclick = () => explain("/api/overview", {}, "#ovBtn", "#ovText", t => DATA.overview = t);
+  MODE === "simple" ? renderSimple() : renderDetail();
+}
+
+/* ---------- Simple mode ---------- */
+function renderSimple() {
+  const s = D.summary, lv = s.levels, total = lv.low + lv.medium + lv.high || 1;
+  const live = D.reports.filter(r => r.scheduled);
+  const verified = live.filter(r => r.published?.sql_matches === true).length;
+  const forwarded = live.filter(r => r.published?.automations_enabled).length;
+  const list = filtered().filter(r => r.scheduled);
+  const old = D.reports.length - live.length;
+  $("#root").innerHTML = `<div class="simple">
+    <div class="card hero">
+      <div>
+        <div class="big">This Mac runs ${plural(s.reports_scheduled, "report")}, about ${s.runs_per_day.toLocaleString()} times a day.</div>
+        <div class="levelbar" aria-hidden="true">
+          <span style="width:${lv.low / total * 100}%;background:var(--low)"></span>
+          <span style="width:${lv.medium / total * 100}%;background:var(--medium)"></span>
+          <span style="width:${lv.high / total * 100}%;background:var(--high)"></span></div>
+        <div class="legend">
+          <span><span class="dot low"></span> <b>${lv.low}</b> low: device facts</span>
+          <span><span class="dot medium"></span> <b>${lv.medium}</b> medium: apps, add-ons, accounts, usage patterns</span>
+          <span><span class="dot high"></span> <b>${lv.high}</b> high: activity over time</span></div>
+      </div>
+      <div class="facts">
+        <div><span>Match the published definitions</span><b class="${verified === live.length ? "ok" : ""}">${verified} of ${live.length}</b></div>
+        <div><span>Also sent to a log destination</span><b>${forwarded}</b></div>
+        <div><span>Explanations</span><b>Written on this Mac, no AI</b></div>
+        <div><span>Data refreshed</span><b>${ago(s.collected_at)}</b></div>
+      </div>
+    </div>
+    ${byTheme(list).map(([key, rs]) => {
+      const t = s.themes.find(x => x.theme === key) || { label: rs[0].explanation.theme_label, blurb: "", runs_per_day: 0 };
+      return `<section class="theme">
+        <div class="theme-head"><h2>${esc(t.label)}</h2><span class="muted">${esc(t.blurb)}</span>
+          <span class="spacer"></span><span class="faint">${plural(rs.length, "report")} · ${plural(t.runs_per_day, "run")} a day</span></div>
+        <div class="card rows" style="padding:0">${rs.map(simpleRow).join("")}</div></section>`;
+    }).join("") || `<div class="empty">No reports match.</div>`}
+    <div class="foot">${old ? `${plural(old, "older report")} left results on this Mac but no longer run. Switch to Detailed to see them. ` : ""}
+      Not shown: live queries and policy checks that an admin runs on demand. osquery does not log those on the Mac.</div>
+  </div>`;
+  document.querySelectorAll(".row[data-n]").forEach(el => el.onclick = e => {
+    if (e.target.closest(".expand")) return;
+    OPEN = OPEN === el.dataset.n ? null : el.dataset.n; renderSimple();
+  });
+  document.querySelectorAll("[data-evidence]").forEach(el => el.onclick = () => { SEL = el.dataset.evidence; setMode("detailed"); });
+}
+
+function simpleRow(r) {
+  const e = r.explanation, open = OPEN === r.name, p = r.published;
+  return `<div class="row" data-n="${esc(r.name)}">
+    <span class="dot ${e.level}" title="${LV[e.level]} personal data level"></span>
+    <div><div class="t">${esc(r.title)}</div><div class="s">${esc(e.sentence)}</div></div>
+    <div class="meta">${esc(r.interval)}<br>${verifiedBadge(r)}</div>
+    ${open ? `<div class="expand">
+      ${p?.description ? `<div class="quote"><span class="faint">Your IT team's description:</span><br>${esc(p.description)}</div>` : ""}
+      <div class="grid2">
+        <div><h3>Why your organization runs it</h3><ul class="plain">${e.purpose.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Not in the guide.</li>"}</ul></div>
+        <div><h3>What it cannot see</h3><ul class="plain">${e.cannot_see.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Not in the guide.</li>"}</ul></div>
+        <div><h3>Personal data level</h3><span class="pill lv-${e.level}">${LV[e.level]}</span> <span class="muted">${esc(e.level_meaning)}</span>
+          ${e.data_notes.length ? `<p class="muted">Includes ${esc(e.data_notes.join("; "))}.</p>` : ""}</div>
+        <div><h3>Schedule and result</h3><p class="muted" style="margin:0">Runs ${esc(r.interval)}. ${esc(e.found)} Last result ${ago(r.last_result_at)}.
+          ${p ? `<br>${p.automations_enabled ? "Results also go to your organization's log destination." : "Results stay in Fleet."}` : ""}</p></div>
+      </div>
+      <p>${verifiedBadge(r, true)}${p?.source ? ` · <a href="${esc(p.source)}">Published source</a>` : ""} · <button class="linkbtn" data-evidence="${esc(r.name)}">Show the evidence</button></p>
+    </div>` : ""}
+  </div>`;
+}
+
+/* ---------- Detailed mode ---------- */
+function renderDetail() {
+  const list = filtered();
+  const groups = byTheme(list);
+  let side = `<div class="item ${!SEL ? "sel" : ""}" data-n=""><div><div class="t"><b>Overview</b></div><div class="m">All reports, by theme</div></div></div>`;
+  for (const [key, rs] of groups) {
+    side += `<div class="grp">${esc(rs[0].explanation.theme_label)}</div>`;
+    side += rs.map(r => `<div class="item ${r.name === SEL ? "sel" : ""} ${r.scheduled ? "" : "off"}" data-n="${esc(r.name)}">
+      <span class="dot ${r.explanation.level}"></span><div><div class="t">${esc(r.title)}</div>
+      <div class="m">${r.scheduled ? esc(r.interval) : "no longer runs"} · ${plural(r.rows, "row")} · ${ago(r.last_result_at)}</div></div></div>`).join("");
+  }
+  const r = D.reports.find(x => x.name === SEL);
+  $("#root").innerHTML = `<div class="detail"><aside>${side}</aside><main class="pane" id="pane">${r ? detailReport(r) : detailOverview()}</main></div>`;
+  document.querySelectorAll(".item[data-n]").forEach(el => el.onclick = () => { SEL = el.dataset.n || null; renderDetail(); });
+  const ai = $("#aiBtn"); if (ai) ai.onclick = () => { AI[r.name] = { pending: true }; send({ type: "ai", name: r.name }); renderDetail(); };
+}
+
+function detailOverview() {
+  const s = D.summary;
+  return `<div class="card"><h2>All reports by theme</h2><p class="muted">Source: ${s.source === "live" ? "fleetd's logs" : "the app's copy of fleetd's logs"}, refreshed ${ago(s.collected_at)}. Guide: ${esc(s.knowledge)}.</p>
+    <div class="tablewrap"><table><thead><tr><th>Theme</th><th>Reports</th><th>Runs a day</th><th>Highest level</th></tr></thead><tbody>
+    ${s.themes.map(t => `<tr><td><b>${esc(t.label)}</b><br><span class="faint">${esc(t.blurb)}</span></td><td>${t.reports}</td><td>${t.runs_per_day}</td><td><span class="pill lv-${t.level}">${LV[t.level]}</span></td></tr>`).join("")}
+    </tbody></table></div></div>
+    <div class="card"><h2>For scripts and AI agents</h2><p class="muted">The same data is available from the <code>eut</code> command, with <code>--json</code> for machine-readable output.</p>
+    <pre>eut summary --json\neut reports --json\neut report "listening ports" --json\neut coverage</pre></div>`;
+}
+
+function detailReport(r) {
+  const e = r.explanation, p = r.published, ai = AI[r.name];
+  const chips = [r.scheduled ? `Runs ${r.interval}` : "No longer runs", r.executions ? `${r.executions} runs since fleetd started` : null,
+    `${r.logged_runs} results on disk`, `Last result ${ago(r.last_result_at)}`,
+    r.wall_time_ms && r.executions ? `${Math.round(r.wall_time_ms / r.executions)} ms per run` : null,
+    r.denylisted ? "Stopped by osquery's watchdog" : null].filter(Boolean);
+  return `
+  <div class="card"><div class="faint">${esc(r.scope)} · ${esc(e.theme_label)}</div>
+    <div class="headrow"><h2 style="font-size:18px">${esc(r.title)}</h2><span class="pill lv-${e.level}">${LV[e.level]} personal data</span></div>
+    <div class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>${spark(r.history)}</div>
+  <div class="card"><h2>In plain language</h2>
+    <p>${esc(e.sentence)} ${esc(e.found)}</p>
+    ${p?.description ? `<div class="quote"><span class="faint">Your IT team's description:</span><br>${esc(p.description)}</div>` : ""}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px">
+      <div><h3>Why your organization runs it</h3><ul class="plain">${e.purpose.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Not in the guide.</li>"}</ul></div>
+      <div><h3>What it cannot see</h3><ul class="plain">${e.cannot_see.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Not in the guide.</li>"}</ul></div></div>
+    ${e.data_notes.length ? `<h3>Data that adds detail</h3><ul class="plain">${e.data_notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <p class="faint" style="margin-bottom:0">Explained on this Mac from the table guide (tables: ${esc(e.tables.join(", ") || "none")}).${e.tables_not_in_guide.length ? ` Not in the guide: ${esc(e.tables_not_in_guide.join(", "))}.` : ""}</p>
+    ${D.ai_available ? `<div style="margin-top:12px">${ai?.text ? `<div class="md quote">${md(ai.text)}</div>` : ai?.error ? `<p class="warn">${esc(ai.error)}</p>` : ""}
+      <button class="btn ghost" id="aiBtn" ${ai?.pending ? "disabled" : ""}>${ai?.pending ? "Asking Claude…" : "Ask Claude for a longer answer"}</button>
+      <span class="faint"> Uses your own Claude account. Sends this report's SQL and a sample of its result.</span></div>` : ""}
+  </div>
+  <div class="card"><h2>Published definition</h2>
+    ${p ? `<p>${verifiedBadge(r, true)}. ${r.scheduled ? "The SQL running on this Mac was compared with the SQL in your organization's GitOps repository." : ""}</p>
+      <div class="chips"><span class="chip">${p.automations_enabled ? "Results also sent to a log destination" : "Results stay in Fleet"}</span>
+      ${p.discard_data ? `<span class="chip">Fleet does not keep results</span>` : ""}<span class="chip">Logging: ${esc(p.logging)}</span>
+      ${p.interval_matches === false ? `<span class="chip warn">Interval differs from published</span>` : ""}</div>
+      <p><a href="${esc(p.source)}">${esc(p.source)}</a></p>`
+      : `<p class="muted">This report is not in the published GitOps definitions this app knows about.</p>`}</div>
+  <div class="card"><h2>What it found on this Mac</h2><p class="muted">Latest result, ${when(r.last_result_at)}. ${plural(r.rows, "row")}.</p>${table(r.latest_rows)}
+    ${r.added.length || r.removed.length ? `<h3>Changed since the run before</h3>
+      ${r.added.length ? `<p class="ok">${plural(r.added.length, "row")} added</p>${table(r.added, 50)}` : ""}
+      ${r.removed.length ? `<p class="warn">${plural(r.removed.length, "row")} removed</p>${table(r.removed, 50)}` : ""}` : ""}</div>
+  <div class="card"><h2>The question it asks</h2><pre>${esc(r.query || "Not in the live schedule. This report used to run and left results on disk.")}</pre>
+    <details><summary>Exact payload sent to Fleet</summary><pre>${esc(pretty(r.payload))}</pre></details></div>`;
 }
 
 function spark(h) {
-  if (h.length < 2) return "";
-  const w = 360, ht = 40, max = Math.max(1, ...h.map(x => x.n)), bw = w / h.length;
-  return `<svg class="spark" width="${w}" height="${ht}" viewBox="0 0 ${w} ${ht}" role="img" aria-label="Rows per run">
-    ${h.map((x, i) => { const bh = Math.max(1, x.n / max * (ht - 2));
-      return `<rect x="${i*bw+1}" y="${ht-bh}" width="${Math.max(1,bw-2)}" height="${bh}" rx="1" fill="var(--accent)"><title>${when(x.t)}: ${x.n} rows</title></rect>`; }).join("")}
-  </svg>`;
+  if (!h || h.length < 2) return "";
+  const w = 420, ht = 36, max = Math.max(1, ...h.map(x => x.n)), bw = w / h.length;
+  return `<svg class="spark" width="${w}" height="${ht}" viewBox="0 0 ${w} ${ht}" role="img" aria-label="Rows per run">${h.map((x, i) => {
+    const bh = Math.max(2, x.n / max * (ht - 2));
+    return `<rect x="${i * bw + 1}" y="${ht - bh}" width="${Math.max(1, bw - 2)}" height="${bh}" rx="2" fill="var(--accent)" opacity=".85"><title>${when(x.t)}: ${plural(x.n, "row")}</title></rect>`;
+  }).join("")}</svg>`;
 }
 
-function table(rows, limit = 200) {
-  if (!rows.length) return '<p class="muted">No rows. The report ran and found nothing to send.</p>';
+// Some reports pack a JSON list into one column. Show it as a small table instead of a wall of text.
+function cell(v) {
+  if (typeof v === "string" && /^[\[{]/.test(v.trim())) {
+    try { const j = JSON.parse(v); const rows = Array.isArray(j) ? j : [j];
+      if (rows.length && rows.every(x => x && typeof x === "object" && !Array.isArray(x))) return table(rows, 100, true);
+    } catch {}
+  }
+  return esc(v);
+}
+function table(rows, limit = 200, nested = false) {
+  if (!rows.length) return `<p class="muted">No rows. The report ran and found nothing to send.</p>`;
   const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
-  return `<div class="tablewrap"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
-    ${rows.slice(0, limit).map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}
-  </tbody></table></div>${rows.length > limit ? `<p class="muted">Showing ${limit} of ${rows.length} rows.</p>` : ""}`;
+  const t = `<table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.slice(0, limit).map(r =>
+    `<tr>${cols.map(c => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const more = rows.length > limit ? `<p class="faint">Showing ${limit} of ${rows.length}.</p>` : "";
+  return nested ? t + more : `<div class="tablewrap">${t}</div>${more}`;
+}
+function pretty(raw) { try { return JSON.stringify(JSON.parse(raw), null, 2); } catch { return raw || "No result logged yet."; } }
+function md(text) {
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  let html = "", list = false;
+  for (const line of text.split("\n")) {
+    const h = line.match(/^#{1,4}\s+(.*)/), li = line.match(/^\s*[-*]\s+(.*)/);
+    if (!li && list) { html += "</ul>"; list = false; }
+    if (h) html += `<h3>${inline(h[1])}</h3>`;
+    else if (li) { if (!list) { html += "<ul>"; list = true; } html += `<li>${inline(li[1])}</li>`; }
+    else if (line.trim()) html += `<p>${inline(line)}</p>`;
+  }
+  return html + (list ? "</ul>" : "");
 }
 
-function renderReport(r) {
-  if (!r) { SEL = "__overview__"; return render(); }
-  const chips = [
-    r.scheduled ? `Runs ${r.interval_human}` : "No longer scheduled",
-    r.executions ? `${r.executions} runs since fleetd started` : null,
-    `${r.logged_runs} results on disk`,
-    `Last result ${ago(r.latest_time)}`,
-    r.wall_time_ms ? `${(r.wall_time_ms / Math.max(1, r.executions)).toFixed(0)} ms per run` : null,
-    r.denylisted === "1" ? "Denylisted by osquery watchdog" : null,
-  ].filter(Boolean);
-  $("#main").innerHTML = `
-  <div class="card"><div class="muted">${esc(r.scope)}</div><h2>${esc(r.title)}</h2>
-    <div class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>
-    ${spark(r.history)}</div>
-  <div class="card"><div class="row"><h2>In plain language</h2>
-    <button id="sBtn">${r.summary ? "Regenerate" : "Explain this report"}</button></div>
-    <div class="md" id="sText">${r.summary ? md(r.summary) : '<p class="muted">Ask Claude what this report collects, why, and what it found.</p>'}</div></div>
-  <div class="card"><h2>What it found on this Mac</h2>
-    <p class="muted">Latest result, ${when(r.latest_time)}. ${r.latest_rows.length} rows.</p>${table(r.latest_rows)}
-    ${(r.added.length || r.removed.length) ? `<h3>Changed since the run before</h3>
-      ${r.added.length ? `<p class="add">${r.added.length} rows added</p>${table(r.added, 50)}` : ""}
-      ${r.removed.length ? `<p class="rem">${r.removed.length} rows removed</p>${table(r.removed, 50)}` : ""}` : ""}</div>
-  <div class="card"><h2>The question it asks</h2><pre>${esc(r.query || "Not in the live schedule. This report used to run and left results on disk.")}</pre>
-    <details><summary>Exact payload sent to Fleet</summary><pre>${esc(prettyRaw(r.latest_raw))}</pre></details></div>`;
-  $("#sBtn").onclick = () => explain("/api/summarize", { name: r.name }, "#sBtn", "#sText", t => r.summary = t);
-}
-
-function prettyRaw(raw) { try { return JSON.stringify(JSON.parse(raw), null, 2); } catch { return raw || "No result logged yet."; } }
-
-async function explain(url, body, btnSel, outSel, store) {
-  const btn = $(btnSel), out = $(outSel), regen = btn.textContent === "Regenerate";
-  btn.disabled = true; btn.textContent = "Asking Claude…";
-  try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-EUT": "1" },
-      body: JSON.stringify({ ...body, force: regen }) });
-    const j = await r.json();
-    if (j.error) throw new Error(j.error);
-    store(j.text); out.innerHTML = md(j.text); btn.textContent = "Regenerate";
-  } catch (e) {
-    out.innerHTML = `<p class="rem">${esc(e.message)}</p>`; btn.textContent = "Try again";
-  } finally { btn.disabled = false; }
-}
-
-$("#q").oninput = render;
-$("#ovItem").onclick = () => { SEL = "__overview__"; render(); };
-load();
-// Refresh lists and stats, but not the open detail view while the user reads it.
-setInterval(async () => { const r = await fetch("/api/data"); DATA = await r.json(); render(true); }, 30000);
+render();
+// Outside the app (testing in a browser), read the data from a file made with `eut ui-data`.
+if (!bridge) fetch("eut-data.json").then(r => r.json()).then(d => window.eut.setData(d)).catch(() => {});
 </script>
 </body>
 </html>
