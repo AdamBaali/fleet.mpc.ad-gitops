@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>End User Transparency</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5d6675; --line: #e3e6eb;
+  --accent: #3b5bdb; --accent-soft: #e8edff; --good: #2b8a3e; --warn: #c2410c; --code: #f1f3f6;
+  --low: #2b8a3e; --med: #b7791f; --high: #c92a2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b; --panel: #1a1e26; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2a303b;
+    --accent: #8ea2ff; --accent-soft: #232b45; --good: #69db7c; --warn: #ffa94d; --code: #222733;
+    --low: #69db7c; --med: #ffd43b; --high: #ff8787;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+header { padding: 20px 24px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin-top: 2px; }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 130px; }
+.stat b { display: block; font-size: 18px; }
+.stat span { color: var(--muted); font-size: 12px; }
+.wrap { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 150px); }
+aside { border-right: 1px solid var(--line); overflow: auto; background: var(--panel); }
+.search { position: sticky; top: 0; background: var(--panel); padding: 10px; border-bottom: 1px solid var(--line); }
+.search input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.group { padding: 10px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.item { padding: 8px 12px; cursor: pointer; border-left: 3px solid transparent; }
+.item:hover { background: var(--bg); }
+.item.sel { background: var(--accent-soft); border-left-color: var(--accent); }
+.item .t { font-weight: 500; }
+.item .m { color: var(--muted); font-size: 12px; }
+.off { opacity: .55; }
+main { overflow: auto; padding: 20px 24px 40px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 8px; font-size: 16px; }
+.card h3 { margin: 14px 0 4px; font-size: 13px; }
+.card h3:first-child { margin-top: 0; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+.chip { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+pre { background: var(--code); padding: 10px 12px; border-radius: 8px; overflow: auto; max-height: 320px; margin: 0; white-space: pre-wrap; word-break: break-word; }
+button { font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.ghost { background: transparent; color: var(--accent); }
+button:disabled { opacity: .6; cursor: progress; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 90px; max-width: 360px; overflow-wrap: anywhere; }
+th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
+.tablewrap { max-height: 380px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.md ul { margin: 4px 0 8px; padding-left: 20px; }
+.md p { margin: 4px 0; }
+.lvl { font-weight: 600; }
+.lvl.Low { color: var(--low); } .lvl.Medium { color: var(--med); } .lvl.High { color: var(--high); }
+.muted { color: var(--muted); }
+.add { color: var(--good); } .rem { color: var(--warn); }
+details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+svg.spark { display: block; }
+.empty { color: var(--muted); padding: 40px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>End User Transparency</h1>
+  <div class="sub">Every Fleet report that runs on this Mac: what it looks at, how often, and the exact data it sent to your organization.</div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="wrap">
+  <aside>
+    <div class="search"><input id="q" placeholder="Filter reports" autocomplete="off"></div>
+    <div class="item" id="ovItem"><div class="t">Overview</div><div class="m">Everything in plain language</div></div>
+    <div id="list"></div>
+  </aside>
+  <main id="main"><div class="empty">Loading…</div></main>
+</div>
+<script>
+let DATA = null, SEL = "__overview__";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ago = t => { if (!t) return "never"; const s = Date.now()/1000 - t;
+  if (s < 90) return Math.round(s) + "s ago"; if (s < 5400) return Math.round(s/60) + " min ago";
+  if (s < 129600) return Math.round(s/3600) + " h ago"; return Math.round(s/86400) + " days ago"; };
+const when = t => t ? new Date(t*1000).toLocaleString() : "never";
+
+function md(text) {
+  // Small Markdown subset: headings, bullets, bold, inline code.
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\b(Low|Medium|High)\b(?=[\s.:,]|$)/, '<span class="lvl $1">$1</span>');
+  let html = "", inList = false;
+  for (const line of (text || "").split("\n")) {
+    const h = line.match(/^#{1,4}\s+(.*)/), li = line.match(/^\s*[-*]\s+(.*)/);
+    if (!li && inList) { html += "</ul>"; inList = false; }
+    if (h) html += `<h3>${inline(h[1])}</h3>`;
+    else if (li) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inline(li[1])}</li>`; }
+    else if (line.trim()) html += `<p>${inline(line)}</p>`;
+  }
+  return html + (inList ? "</ul>" : "");
+}
+
+async function load() {
+  const r = await fetch("/api/data"); DATA = await r.json(); render();
+}
+
+function render(sideOnly = false) {
+  const reps = DATA.reports, live = reps.filter(r => r.scheduled);
+  const perDay = live.reduce((a, r) => a + (+r.interval > 0 ? 86400 / +r.interval : 0), 0);
+  const rows = live.reduce((a, r) => a + r.latest_rows.length, 0);
+  $("#stats").innerHTML = [
+    [live.length, "reports scheduled"], [Math.round(perDay).toLocaleString(), "report runs per day"],
+    [rows.toLocaleString(), "rows in latest results"], [ago(DATA.collected_at), "data refreshed"],
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+
+  const q = $("#q").value.toLowerCase();
+  let html = "", grp = null;
+  for (const r of reps) {
+    if (q && !(r.title + r.query + r.scope).toLowerCase().includes(q)) continue;
+    if (r.scope !== grp) { grp = r.scope; html += `<div class="group">${esc(grp)}</div>`; }
+    html += `<div class="item ${r.name === SEL ? "sel" : ""} ${r.scheduled ? "" : "off"}" data-n="${esc(r.name)}">
+      <div class="t">${esc(r.title)}</div>
+      <div class="m">${r.scheduled ? esc(r.interval_human) : "no longer scheduled"} · ${r.latest_rows.length} rows · ${ago(r.latest_time)}</div></div>`;
+  }
+  $("#list").innerHTML = html || '<div class="empty">No matches</div>';
+  $("#ovItem").classList.toggle("sel", SEL === "__overview__");
+  document.querySelectorAll(".item[data-n]").forEach(el => el.onclick = () => { SEL = el.dataset.n; render(); });
+  if (sideOnly) return;
+  SEL === "__overview__" ? renderOverview() : renderReport(reps.find(r => r.name === SEL));
+}
+
+function renderOverview() {
+  if (!DATA.reports.length) {
+    $("#main").innerHTML = `<div class="card"><h2>No data yet</h2><p class="muted">The collector copies Fleet's logs every 30 seconds after you approve the admin prompt. If you declined it, quit and reopen the app.</p></div>`;
+    return;
+  }
+  $("#main").innerHTML = `
+  <div class="card"><div class="row"><h2>What this Mac shares, in plain language</h2>
+    <button id="ovBtn">${DATA.overview ? "Regenerate" : "Explain everything"}</button></div>
+    <div class="md" id="ovText">${DATA.overview ? md(DATA.overview) : '<p class="muted">Claude reads every report on this Mac and writes a short overview. Nothing leaves this Mac except the prompt to Claude.</p>'}</div></div>
+  <div class="card"><h2>Why this app exists</h2><div class="md">
+    <p>Your organization uses Fleet to keep Macs secure and working. Fleet runs small, read-only questions called reports. This app shows you every one of them, with the exact answers your Mac sent.</p>
+    <ul><li><b>Nothing is hidden.</b> The data here comes straight from the files fleetd writes on this Mac, not from a description someone wrote.</li>
+    <li><b>You can check it yourself.</b> Open any report to see its SQL, its schedule, and the raw payload sent to Fleet.</li>
+    <li><b>Read-only.</b> This app only reads. It cannot change what Fleet collects.</li></ul>
+    <p class="muted">Not shown: live queries and policy checks that an admin runs on demand. Fleet does not log those on the Mac.</p></div></div>`;
+  $("#ovBtn").onclick = () => explain("/api/overview", {}, "#ovBtn", "#ovText", t => DATA.overview = t);
+}
+
+function spark(h) {
+  if (h.length < 2) return "";
+  const w = 360, ht = 40, max = Math.max(1, ...h.map(x => x.n)), bw = w / h.length;
+  return `<svg class="spark" width="${w}" height="${ht}" viewBox="0 0 ${w} ${ht}" role="img" aria-label="Rows per run">
+    ${h.map((x, i) => { const bh = Math.max(1, x.n / max * (ht - 2));
+      return `<rect x="${i*bw+1}" y="${ht-bh}" width="${Math.max(1,bw-2)}" height="${bh}" rx="1" fill="var(--accent)"><title>${when(x.t)}: ${x.n} rows</title></rect>`; }).join("")}
+  </svg>`;
+}
+
+function table(rows, limit = 200) {
+  if (!rows.length) return '<p class="muted">No rows. The report ran and found nothing to send.</p>';
+  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
+  return `<div class="tablewrap"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+    ${rows.slice(0, limit).map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div>${rows.length > limit ? `<p class="muted">Showing ${limit} of ${rows.length} rows.</p>` : ""}`;
+}
+
+function renderReport(r) {
+  if (!r) { SEL = "__overview__"; return render(); }
+  const chips = [
+    r.scheduled ? `Runs ${r.interval_human}` : "No longer scheduled",
+    r.executions ? `${r.executions} runs since fleetd started` : null,
+    `${r.logged_runs} results on disk`,
+    `Last result ${ago(r.latest_time)}`,
+    r.wall_time_ms ? `${(r.wall_time_ms / Math.max(1, r.executions)).toFixed(0)} ms per run` : null,
+    r.denylisted === "1" ? "Denylisted by osquery watchdog" : null,
+  ].filter(Boolean);
+  $("#main").innerHTML = `
+  <div class="card"><div class="muted">${esc(r.scope)}</div><h2>${esc(r.title)}</h2>
+    <div class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>
+    ${spark(r.history)}</div>
+  <div class="card"><div class="row"><h2>In plain language</h2>
+    <button id="sBtn">${r.summary ? "Regenerate" : "Explain this report"}</button></div>
+    <div class="md" id="sText">${r.summary ? md(r.summary) : '<p class="muted">Ask Claude what this report collects, why, and what it found.</p>'}</div></div>
+  <div class="card"><h2>What it found on this Mac</h2>
+    <p class="muted">Latest result, ${when(r.latest_time)}. ${r.latest_rows.length} rows.</p>${table(r.latest_rows)}
+    ${(r.added.length || r.removed.length) ? `<h3>Changed since the run before</h3>
+      ${r.added.length ? `<p class="add">${r.added.length} rows added</p>${table(r.added, 50)}` : ""}
+      ${r.removed.length ? `<p class="rem">${r.removed.length} rows removed</p>${table(r.removed, 50)}` : ""}` : ""}</div>
+  <div class="card"><h2>The question it asks</h2><pre>${esc(r.query || "Not in the live schedule. This report used to run and left results on disk.")}</pre>
+    <details><summary>Exact payload sent to Fleet</summary><pre>${esc(prettyRaw(r.latest_raw))}</pre></details></div>`;
+  $("#sBtn").onclick = () => explain("/api/summarize", { name: r.name }, "#sBtn", "#sText", t => r.summary = t);
+}
+
+function prettyRaw(raw) { try { return JSON.stringify(JSON.parse(raw), null, 2); } catch { return raw || "No result logged yet."; } }
+
+async function explain(url, body, btnSel, outSel, store) {
+  const btn = $(btnSel), out = $(outSel), regen = btn.textContent === "Regenerate";
+  btn.disabled = true; btn.textContent = "Asking Claude…";
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-EUT": "1" },
+      body: JSON.stringify({ ...body, force: regen }) });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    store(j.text); out.innerHTML = md(j.text); btn.textContent = "Regenerate";
+  } catch (e) {
+    out.innerHTML = `<p class="rem">${esc(e.message)}</p>`; btn.textContent = "Try again";
+  } finally { btn.disabled = false; }
+}
+
+$("#q").oninput = render;
+$("#ovItem").onclick = () => { SEL = "__overview__"; render(); };
+load();
+// Refresh lists and stats, but not the open detail view while the user reads it.
+setInterval(async () => { const r = await fetch("/api/data"); DATA = await r.json(); render(true); }, 30000);
+</script>
+</body>
+</html>
