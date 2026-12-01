@@ -17,6 +17,7 @@ A push to `main` applies the configuration to Fleet (`.github/workflows/workflow
 | `testing/_framework/` | The reusable testing method: templates, helpers, host guides (Windows, Linux, macOS, phones), the evidence index builder |
 | `.claude/skills/` | Claude Code skills: `fleet-gitops` and the `fleet-test-*` skills for the testing method |
 | `extensions/` | The Windows YellowKey osquery extension source |
+| `tools/end-user-transparency/` | Mac app that shows the user every Fleet report on their Mac, its results, and a Claude explanation |
 | `.github/workflows/` | `workflow.yml` applies the configuration. `duo-sync*.yml` sync Fleet hosts to Duo for the Ping Duo Lab |
 
 
