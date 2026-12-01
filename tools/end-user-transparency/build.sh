@@ -12,9 +12,9 @@ trap 'rm -rf "$GEN"' EXIT
   printf 'let builtinKnowledgeJSON = ##"""\n'
   cat "$SRC/knowledge.json"
   printf '\n"""##\n'
-  # Published report definitions, made by import-gitops.sh. Optional.
-  printf 'let builtinReportsJSON = ##"""\n'
-  if [ -f "$SRC/reports.json" ]; then cat "$SRC/reports.json"; else printf '{"reports": {}}'; fi
+  # Published reports, policies, and labels, made by import_gitops.py. Optional.
+  printf 'let builtinPublishedJSON = ##"""\n'
+  if [ -f "$SRC/published.json" ]; then cat "$SRC/published.json"; else printf '{}'; fi
   printf '\n"""##\n'
 } > "$GEN/KnowledgeData.swift"
 

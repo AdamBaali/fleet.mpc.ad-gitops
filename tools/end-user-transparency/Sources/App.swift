@@ -78,6 +78,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         switch type {
         case "mode": UserDefaults.standard.set(m["mode"] as? String, forKey: "mode")
         case "refresh": push()
+        case "check":
+            // The root collector watches for this file, runs the checks, and deletes it.
+            FileManager.default.createFile(atPath: copyDir().appendingPathComponent("check-request").path, contents: nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 60) { self.push() }
         case "ai": askClaude(name: m["name"] as? String ?? "")
         default: break
         }

@@ -1,6 +1,6 @@
 # End User Transparency
 
-A Mac app and CLI that show the person using a Mac every Fleet report that runs on it: what it looks at, how often, what it found, and the exact payload sent to Fleet.
+A Mac app and CLI that show the person using a Mac everything Fleet checks and stores about it: reports, policies (including hidden ones), labels, and the device record.
 Each report gets a plain-language explanation written on the Mac from a table guide. No AI, no network, no cost.
 `DESIGN.md` explains the choices.
 
@@ -14,6 +14,18 @@ This app answers with the data their own Mac sent, not with a policy document.
 - Each report shows its description from the organization's GitOps repository, with a link to the source.
 - The app checks that the SQL running on the Mac is the SQL published in that repository. A mismatch is shown, not hidden.
 
+## Four tabs
+
+| Tab | What it shows | Where it comes from | How it is checked |
+| --- | --- | --- | --- |
+| Reports | Scheduled reports, results, payload sent to Fleet | fleetd's local logs and live schedule | Live SQL compared with the published SQL |
+| Policies | Every policy that applies, shown and hidden, with Fleet's pass or fail | Fleet's device API (as Fleet Desktop uses), plus published GitOps for SQL and hidden policies | The published SQL is re-run on the Mac and the answer compared with Fleet's |
+| Labels | Labels this Mac is in, with their SQL | Fleet's device API | The SQL is re-run on the Mac to confirm membership, and compared with the published SQL |
+| Device record | What Fleet stores: identity, people, network, hardware, software with last-opened dates | Fleet's device API | Values shown as Fleet stores them |
+
+Fleet sends policies and labels as distributed queries, which osquery does not log on the host. The device API does not include policy SQL or hidden policies. The importer fills both gaps from the published GitOps: it follows each fleet file's `path:` references, so it knows which fleet and labels each policy targets, and it rebuilds patch policy SQL from Fleet-maintained app metadata.
+On the test Mac this found 22 hidden policies, the same count Fleet reports in the host's `hidden_policies_count`.
+
 ## Where the data comes from
 
 | Data | Source |
@@ -21,11 +33,12 @@ This app answers with the data their own Mac sent, not with a policy document.
 | Live schedule: SQL, interval, run count | `osquery_schedule`, read through the running osqueryd's extension socket |
 | Results and the payload sent to Fleet | `/opt/orbit/osquery_log/osqueryd.snapshots.log` and `osqueryd.results.log`. fleetd starts osquery with `--logger_plugin=tls,filesystem`, so every result sent to Fleet is also written here |
 | Explanations | `knowledge.json`: 74 osquery tables, each with what it reads, why an org collects it, what it cannot see, and a personal data level |
-| Published descriptions and SQL fingerprints | `reports.json`, made by `import-gitops.sh` from one or more Fleet GitOps folders |
+| Policies, labels, device record | `GET /api/latest/fleet/device/<token>` on the Mac's own Fleet server, with the device token in `/opt/orbit/identifier`. Read-only, every 5 minutes |
+| Published descriptions, policy SQL, SQL fingerprints | `published.json`, made by `import_gitops.py` from one or more Fleet GitOps folders |
 
-fleetd's files are root-only. The app asks for an admin password once per launch and runs `eut collect` as root, which copies them into a folder the user owns every 30 seconds and exits when the app quits.
+fleetd's files are root-only. The app asks for an admin password once per launch and runs `eut collect` as root. It copies the logs every 30 seconds, fetches the device record every 5 minutes, re-runs policy and label SQL every hour or when the user clicks Check again, and exits when the app quits.
 
-Not shown: live queries and policy checks. osquery does not log distributed queries on the host.
+Not shown: live queries an admin runs on demand, and Fleet's built-in detail queries themselves (their results appear in the Device record tab).
 
 ## How the table guide was checked
 
@@ -50,6 +63,18 @@ eut report "listening ports"
 ```
 
 ```bash
+eut policies
+```
+
+```bash
+eut labels
+```
+
+```bash
+eut device --json
+```
+
+```bash
 eut coverage
 ```
 
@@ -64,13 +89,13 @@ Needs Xcode command line tools for `swiftc`. The built app needs nothing else.
 ./build.sh
 ```
 
-To refresh published descriptions, point the importer at your GitOps folders (needs `yq`):
+To refresh published definitions, point the importer at your GitOps folders and at fleetdm/fleet's `ee/maintained-apps/outputs` for patch policies (needs `yq`):
 
 ```bash
-./import-gitops.sh ~/src/fleet/it-and-security ~/src/fleet.mpc.ad-gitops > reports.json
+python3 import_gitops.py --fma ~/src/fleet/ee/maintained-apps/outputs ~/src/fleet/it-and-security ~/src/fleet.mpc.ad-gitops > published.json
 ```
 
-Admins can ship their own `knowledge.json` or `reports.json` to `/Library/Application Support/EndUserTransparency/`. The app prefers those over the built-in copies.
+Admins can ship their own `knowledge.json` or `published.json` to `/Library/Application Support/EndUserTransparency/`. The app prefers those over the built-in copies.
 
 ## Optional AI
 
@@ -81,10 +106,11 @@ Detailed mode shows "Ask Claude for a longer answer" only when the Claude Code C
 | File | Role |
 | --- | --- |
 | `Sources/Core.swift` | Finds and parses fleetd's data, explains reports, checks published SQL |
+| `Sources/Device.swift` | Device API, hidden policy scoping, local policy and label checks, device record |
 | `Sources/CLI.swift` | `eut` commands |
 | `Sources/App.swift` | Native window with a WebKit page. No local server or open port |
 | `index.html` | The page: simple and detailed modes |
 | `knowledge.json` | Table guide |
-| `reports.json` | Published report definitions |
-| `import-gitops.sh` | Builds `reports.json` from GitOps folders |
+| `published.json` | Published reports, policies, and labels |
+| `import_gitops.py` | Builds `published.json` from GitOps folders |
 | `build.sh` | Builds and ad hoc signs the app, links the CLI |

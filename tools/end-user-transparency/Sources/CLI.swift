@@ -8,6 +8,10 @@ Usage:
   eut summary [--json]              What this Mac shares, by theme
   eut reports [--json] [--all]      Scheduled reports (--all adds ones that no longer run)
   eut report <name> [--json]        One report: explanation, schedule, latest result
+  eut policies [--json]             Policies on this Mac, shown and hidden, with Fleet's and a local answer
+  eut labels [--json]               Labels this Mac is in, with their SQL and a local check
+  eut device [--json]               What Fleet stores about this Mac: identity, people, network, software
+  eut check                         Re-run policy and label SQL on this Mac (root, or asks the app)
   eut coverage [--json]             Tables the reports use that the guide does not explain
   eut collect [--out DIR] [--owner USER] [--loop PID]
                                     Copy fleetd's logs for non-root use (run as root)
@@ -88,10 +92,36 @@ func runCLI(_ args: [String]) -> Never {
             }
         }
         guard getuid() == 0 else { fail("collect must run as root: sudo eut collect", 1) }
+        var lastDevice = 0, lastCheck = 0
+        let request = out.appendingPathComponent("check-request")
         repeat {
             collectOnce(out: out, owner: owner)
+            let now = Int(Date().timeIntervalSince1970)
+            // The device record changes slowly; every 5 minutes is enough and keeps load on Fleet low.
+            if now - lastDevice >= 300, let d = fetchDevice() {
+                try? d.write(to: out.appendingPathComponent("device.json"), options: .atomic)
+                lastDevice = now
+            }
+            // Local checks repeat Fleet's own policy and label queries, so run them hourly,
+            // like Fleet does, or right away when the app asks.
+            if now - lastCheck >= 3600 || FileManager.default.fileExists(atPath: request.path) {
+                try? FileManager.default.removeItem(at: request)
+                let device = (try? Data(contentsOf: out.appendingPathComponent("device.json")))
+                    .flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+                if device != nil, let d = try? JSONSerialization.data(withJSONObject: runChecks(device: device, knowledge: knowledge)) {
+                    try? d.write(to: out.appendingPathComponent("checks.json"), options: .atomic)
+                    lastCheck = now
+                }
+            }
+            fixOwnership(out, owner: owner)
             // In loop mode, stop when the app quits so no root process outlives it.
-            if let parent { sleep(30); if kill(parent, 0) != 0 { break } }
+            if let parent {
+                for _ in 0..<30 {
+                    sleep(1)
+                    if kill(parent, 0) != 0 || FileManager.default.fileExists(atPath: request.path) { break }
+                }
+                if kill(parent, 0) != 0 { break }
+            }
         } while parent != nil
         exit(0)
 
@@ -164,6 +194,62 @@ func runCLI(_ args: [String]) -> Never {
                 print("  " + row.keys.sorted().map { "\($0)=\(str(row[$0]).prefix(60))" }.joined(separator: "  "))
             }
         }
+        exit(0)
+
+    case "policies", "labels":
+        let device = loadDevice()
+        guard device != nil else { fail("No device record. Open the app once, or run with sudo while online.", 2) }
+        let checks = loadChecks()
+        let items = cmd == "policies" ? assemblePolicies(device: device, knowledge: knowledge, checks: checks)
+                                      : assembleLabels(device: device, knowledge: knowledge, checks: checks)
+        if json { printJSON(["schema_version": schemaVersion, "checks_ran_at": checks?["ran_at"] ?? NSNull(), cmd: items]); exit(0) }
+        if cmd == "policies" {
+            let hidden = items.filter { $0["hidden"] as! Bool }.count
+            print("\(items.count) policies apply to this Mac: \(items.count - hidden) shown in Fleet Desktop, \(hidden) hidden.")
+            print("Local check: this Mac re-runs each policy's published SQL. \(checks.map { "Last run \(ago($0["ran_at"] as? Int))." } ?? "Not run yet: sudo eut check")\n")
+            print(pad("FLEET", 7) + pad("LOCAL", 7) + pad("AGREE", 7) + pad("SHOWN", 7) + "POLICY")
+            for p in items {
+                let agree = p["consistent"] as? Bool
+                print(pad(str(p["fleet_response"]).isEmpty ? "-" : str(p["fleet_response"]), 7)
+                      + pad(str((p["local"] as? [String: Any])?["result"]).isEmpty ? "-" : str((p["local"] as? [String: Any])?["result"]), 7)
+                      + pad(agree == nil ? "-" : (agree! ? "yes" : "NO"), 7) + pad(p["hidden"] as! Bool ? "hidden" : "yes", 7) + str(p["name"]))
+            }
+        } else {
+            print("This Mac is in \(items.count) labels. Fleet only reports labels a Mac belongs to.\n")
+            print(pad("TYPE", 13) + pad("LOCAL", 9) + pad("PUBLISHED", 11) + "LABEL")
+            for l in items {
+                let pub = (l["published"] as? [String: Any]).map { ($0["sql_matches"] as? Bool).map { $0 ? "matches" : "DIFFERS" } ?? "no SQL" } ?? "-"
+                let local = (l["consistent"] as? Bool).map { $0 ? "member" : "NOT" } ?? (str(l["query"]).isEmpty ? "no SQL" : "-")
+                print(pad(str(l["membership_type"]), 13) + pad(local, 9) + pad(pub, 11) + str(l["name"]))
+            }
+        }
+        exit(0)
+
+    case "device":
+        guard let rec = deviceRecord(loadDevice()) else { fail("No device record. Open the app once, or run with sudo while online.", 2) }
+        if json { var r = rec; r["schema_version"] = schemaVersion; printJSON(r); exit(0) }
+        print("What Fleet stores about this Mac (fleet: \(rec["fleet"]!))")
+        for s in rec["sections"] as! [[String: Any]] {
+            let items = s["items"] as! [[String: Any]]
+            if items.isEmpty { continue }
+            print("\n\(s["title"]!):")
+            for i in items { print("  " + pad(str(i["label"]), 50) + (str(i["value"]).isEmpty ? "-" : str(i["value"]))) }
+        }
+        print("\nSoftware: \(rec["software_count"]!) items, \(rec["software_with_last_opened"]!) with a last-opened time. Use --json for the list.")
+        exit(0)
+
+    case "check":
+        if getuid() != 0 {
+            try? FileManager.default.createDirectory(at: copyDir(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: copyDir().appendingPathComponent("check-request").path, contents: nil)
+            print("Asked the running app to re-check policies and labels. Or run: sudo eut check")
+            exit(0)
+        }
+        let device = loadDevice()
+        let checks = runChecks(device: device, knowledge: knowledge)
+        let p = checks["policies"] as! [String: Any], l = checks["labels"] as! [String: Any]
+        if json { printJSON(checks); exit(0) }
+        print("Ran \(p.count) policy and \(l.count) label queries on this Mac. See: eut policies, eut labels")
         exit(0)
 
     case "ui-data":

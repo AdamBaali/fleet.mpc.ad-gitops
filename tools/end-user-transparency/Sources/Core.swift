@@ -59,6 +59,13 @@ func collectOnce(out: URL, owner: String?) {
         if let d = try? Data(contentsOf: src) { try? d.write(to: out.appendingPathComponent(f), options: .atomic) }
     }
     try? String(Int(Date().timeIntervalSince1970)).write(to: out.appendingPathComponent("collected_at"), atomically: true, encoding: .utf8)
+    if let u = try? String(contentsOfFile: fleetURLFile, encoding: .utf8) {
+        try? u.write(to: out.appendingPathComponent("fleet_url"), atomically: true, encoding: .utf8)
+    }
+}
+
+/// Hands the copied files to the signed-in user and keeps them private to that user.
+func fixOwnership(_ out: URL, owner: String?) {
     if let owner {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/sbin/chown")
@@ -83,6 +90,7 @@ func str(_ v: Any?) -> String {
     switch v {
     case let s as String: return s
     case let n as NSNumber: return n.stringValue
+    case is NSNull: return ""
     case nil: return ""
     default: return "\(v!)"
     }
@@ -205,10 +213,13 @@ struct Knowledge {
     let levels: [String: String]
     let path: String
     var publishedReports: [String: [String: Any]] = [:]
+    var publishedPolicies: [[String: Any]] = []
+    var publishedLabels: [String: [String: Any]] = [:]
+    var publishedSources: [[String: Any]] = []
     var publishedPath = "built-in"
 
     /// An admin can replace the built-in files by placing knowledge.json or
-    /// reports.json in /Library/Application Support/EndUserTransparency, for example with a Fleet script.
+    /// published.json in /Library/Application Support/EndUserTransparency, for example with a Fleet script.
     static func load() -> Knowledge {
         func firstFile(_ name: String) -> (Data, String)? {
             for p in ["/Library/Application Support/EndUserTransparency/\(name)", appSupportDir().appendingPathComponent(name).path] {
@@ -218,10 +229,12 @@ struct Knowledge {
         }
         var k: Knowledge = firstFile("knowledge.json").flatMap { Knowledge(data: $0.0, path: $0.1) }
             ?? Knowledge(data: Data(builtinKnowledgeJSON.utf8), path: "built-in")!
-        let (rd, rp) = firstFile("reports.json") ?? (Data(builtinReportsJSON.utf8), "built-in")
-        if let obj = (try? JSONSerialization.jsonObject(with: rd)) as? [String: Any],
-           let reports = obj["reports"] as? [String: [String: Any]] {
-            k.publishedReports = reports
+        let (rd, rp) = firstFile("published.json") ?? (Data(builtinPublishedJSON.utf8), "built-in")
+        if let obj = (try? JSONSerialization.jsonObject(with: rd)) as? [String: Any] {
+            k.publishedReports = (obj["reports"] as? [String: [String: Any]]) ?? [:]
+            k.publishedPolicies = (obj["policies"] as? [[String: Any]]) ?? []
+            k.publishedLabels = (obj["labels"] as? [String: [String: Any]]) ?? [:]
+            k.publishedSources = (obj["sources"] as? [[String: Any]]) ?? []
             k.publishedPath = rp
         }
         return k
@@ -401,9 +414,15 @@ func summarize(_ snap: Snapshot, knowledge: Knowledge) -> [String: Any] {
 /// Everything the page needs. The app sends it over the bridge; `eut ui-data` prints it.
 func uiPayload(knowledge: Knowledge, mode: String) -> [String: Any] {
     let snap = loadSnapshot(knowledge: knowledge)
+    let device = loadDevice(), checks = loadChecks()
     return [
         "summary": summarize(snap, knowledge: knowledge),
         "reports": snap.reports,
+        "policies": device == nil ? [] : assemblePolicies(device: device, knowledge: knowledge, checks: checks),
+        "labels": device == nil ? [] : assembleLabels(device: device, knowledge: knowledge, checks: checks),
+        "device": deviceRecord(device) as Any,
+        "checks_ran_at": checks?["ran_at"] as Any,
+        "sources": knowledge.publishedSources,
         "levels": knowledge.levels,
         "themes": knowledge.themes,
         "ai_available": findClaude() != nil,

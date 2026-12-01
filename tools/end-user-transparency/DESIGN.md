@@ -52,7 +52,13 @@ eut collect [--loop ...]        Copy fleetd's logs (run as root)
 `<name>` matches the full name, the title, or a unique part of either.
 JSON output has a `schema_version` field. Exit code 2 means no data was found.
 
+### Check what Fleet says, do not only repeat it
+
+Policies and labels reach the Mac as distributed queries, which leave no local log. The app reads Fleet's answers from the device API and then asks the same question on the Mac with the published SQL.
+Agreement shows the published SQL is what Fleet runs. Disagreement is shown, not hidden.
+Hidden policies are found from the published GitOps scoping (fleet, platform, labels), and the count is compared with Fleet's own hidden policy count.
+
 ## Not in scope
 
-- Live queries and policy checks. osquery does not log distributed queries on the host.
+- Live queries an admin runs on demand. They leave no trace on the host.
 - Changing what Fleet collects. The app only reads.
