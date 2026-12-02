@@ -1,0 +1,15 @@
+# Two versions of one tool in one package YAML, the "multiple versions of the same software" pattern.
+# The filenames carry the version, as most vendor and build-system downloads do. A .tar.gz has no
+# metadata, so Fleet names its title after the filename. This file tests whether both versions land
+# on one title. See testing/package-filename-identity/ (G-2).
+# The URLs pin the commit that added the files, so a later move or rewrite can't change the bytes.
+- url: https://raw.githubusercontent.com/AdamBaali/fleet.mpc.ad-gitops/1f3bbe83c6a4c0562fc9efe9a8cfa3200ec23c46/lib/linux/software/probe-tool/probe-tool-1.0.tar.gz
+  install_script:
+    path: probe-tool/install.sh
+  uninstall_script:
+    path: probe-tool/uninstall.sh
+- url: https://raw.githubusercontent.com/AdamBaali/fleet.mpc.ad-gitops/1f3bbe83c6a4c0562fc9efe9a8cfa3200ec23c46/lib/linux/software/probe-tool/probe-tool-1.1.tar.gz
+  install_script:
+    path: probe-tool/install.sh
+  uninstall_script:
+    path: probe-tool/uninstall.sh
