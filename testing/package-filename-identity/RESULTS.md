@@ -40,3 +40,20 @@ FAIL means the result differs from what the customer asks for. Every result matc
 
 ## T-1 and T-5: controls (2026-12-02): PASS
 - T-1 shows the hash message the customer expected in T-2. T-5 created the .tar.gz base title for T-6.
+
+## GitOps runs (2026-12-02)
+Each run merged a pull request to `main`. The live apply succeeded every time, with no warning.
+
+| ID | Change | Titles after the apply | Verdict |
+|---|---|---|---|
+| G-1 | Add `package-identity-probe-v2.sh` next to `package-identity-probe.sh` | `package-identity-probe` (5516) and `package-identity-probe-v2` (5522) | FAIL |
+| G-2 | One package YAML, `probe-tool-1.0.tar.gz` and `probe-tool-1.1.tar.gz` | `probe-tool-1.0.tar.gz` (5523) and `probe-tool-1.1.tar.gz` (5524) | FAIL |
+| G-3 | Package YAML moved to `probe-tool-1.2.tar.gz` only | 5523 and 5524 deleted, `probe-tool-1.2.tar.gz` (5525) created | FAIL |
+| G-4 | One package YAML, `probe-tool-1.2.tar.gz` and an identical `probe-tool-1.2-test.tar.gz` | `probe-tool-1.2.tar.gz` (5525) and `probe-tool-1.2-test.tar.gz` (5526), same SHA-256 | FAIL |
+
+- **Evidence:** `test-evidence/gitops/G-*/` (apply log from the GitHub run, titles after the apply).
+- **Finding:** Through GitOps a version can't change its filename and stay on its title. G-3 matters most for a
+  GitOps customer: each upgrade to a new versioned file replaces the title. Install history and status on the old
+  title weren't checked here, because the lab fleet has no hosts.
+- **Side effect seen in G-1:** the apply removed the second package API test T-4 had added, as expected for
+  anything not in the YAML.
