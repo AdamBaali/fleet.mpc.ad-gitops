@@ -40,4 +40,13 @@ The title check runs before the duplicate hash check.
 3. Fleet shows "Couldn't add. probe-v2.sh doesn't match the software title."
 4. Repeat step 2 with an unchanged copy named `probe-test.sh`. Fleet shows the same message, not the hash message.
 
-Lab reproduction: `testing/package-filename-identity/` in fleet.mpc.ad-gitops (T-2, T-3, T-6).
+## Lab reproduction (Fleet 4.95.0, 2026-12-02)
+| Upload to an existing title | Bytes | Result |
+|---|---|---|
+| Same filename | same | 409 "already added (same SHA-256 hash)" |
+| New filename (`-test`) | same | 400 "doesn't match the software title" |
+| New filename (`-v2`) | new | 400 "doesn't match the software title" |
+| Same filename | new | 200, second package on the title |
+| New .tar.gz filename | new | 400 "doesn't match the software title" |
+
+Evidence: `testing/package-filename-identity/` in fleet.mpc.ad-gitops.

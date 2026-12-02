@@ -1,0 +1,7 @@
+T-0	INFO	T-0-lab-setup	Fleet id 20, title id 5516
+T-1	PASS	T-1-same-name-same-bytes	409 with the hash conflict message. Title still has one package.
+T-2	FAIL	T-2-new-name-same-bytes	Identical bytes under a new name got 400 'doesn't match the software title', not the hash conflict message. This is the misleading message in the request.
+T-3	FAIL	T-3-new-name-new-bytes	New bytes under a new name got 400 title mismatch. The title kept one package. This is the behaviour the feature request asks to change.
+T-4	PASS	T-4-same-name-new-bytes	200. The title now lists two packages with the same filename and different SHA-256.
+T-5	PASS	T-5-targz-base-title	200. New title probe-tool.tar.gz (source tgz_packages), the whole filename as its name.
+T-6	FAIL	T-6-targz-new-name-new-bytes	New bytes under a new name got 400 title mismatch on the .tar.gz title. Same behaviour as scripts.

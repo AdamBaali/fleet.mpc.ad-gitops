@@ -44,14 +44,21 @@ TITLE_ID=$(api "/api/v1/fleet/software/titles?fleet_id=$FLEET_ID&available_for_i
 import json, sys
 d = json.load(sys.stdin)
 print(next(t["id"] for t in d["software_titles"] if t["name"] == "package-identity-probe"))')
+[ -n "$FLEET_ID" ] && [ -n "$TITLE_ID" ] || { echo "fleet or base title not found" >&2; exit 1; }
+# ev.sh records each command's exit code itself. With errexit on, a failing upload would end the run
+# before that record is written, so it stays off for the tests.
+set +e
+TITLE="$P/scripts/title.sh"
 ev_note T-0 "Fleet \`$FLEET_NAME\` is id $FLEET_ID. Title \`package-identity-probe\` is id $TITLE_ID."
-ev_cmd T-0 base-title "curl -sS -H 'Authorization: Bearer \$FLEET_API_TOKEN' '${FLEET_URL%/}/api/v1/fleet/software/titles/$TITLE_ID?fleet_id=$FLEET_ID' | python3 -I -c 'import json,sys; t=json.load(sys.stdin)[\"software_title\"]; print(t[\"name\"]); [print(p.get(\"name\"), p.get(\"version\"), p.get(\"hash_sha256\")) for p in (t.get(\"software_packages\") or ([t[\"software_package\"]] if t.get(\"software_package\") else []))]'"
+ev_cmd T-0 base-title "'$TITLE' $TITLE_ID $FLEET_ID"
 ev_verdict T-0 INFO "Fleet id $FLEET_ID, title id $TITLE_ID"
 
-run() { # id, title, objective, expected, file, [extra upload args]
-  local id="$1" t="$2" o="$3" e="$4" f="$5"; shift 5
+run() { # id, title, objective, expected, file, title id, [install script, uninstall script]
+  local id="$1" t="$2" o="$3" e="$4" f="$5" tid="$6"; shift 6
   ev_init "$id" "$t" "$o" "$e" >/dev/null
-  ev_cmd "$id" upload "'$UP' '$f' $FLEET_ID $*"
+  ev_cmd "$id" upload "'$UP' '$f' $FLEET_ID $tid $*"
+  # The title's packages after the upload show whether a 200 really added to the chosen title.
+  ev_cmd "$id" title-after "'$TITLE' $tid $FLEET_ID"
 }
 
 run T-1 "Same name, same bytes" "Control: re-add the exact base file to its title" \
@@ -76,6 +83,7 @@ d = json.load(sys.stdin)
 print(next((t["id"] for t in d["software_titles"] if t["name"].startswith("probe-tool")), ""))')
 ev_note T-5 "Title id for the .tar.gz: ${TGZ_TITLE:-<not found>}"
 if [ -n "$TGZ_TITLE" ]; then
+  ev_cmd T-5 title-after "'$TITLE' $TGZ_TITLE $FLEET_ID"
   run T-6 "tar.gz new name, new bytes" "The feature request on .tar.gz, a likely format for a Linux fleet" \
     "Today (code read): 400 title mismatch. Asked for: 200" \
     "$W/tgz/probe-tool-test.tar.gz" "$TGZ_TITLE" "'$W/tgz/install.sh'" "'$W/tgz/uninstall.sh'"
