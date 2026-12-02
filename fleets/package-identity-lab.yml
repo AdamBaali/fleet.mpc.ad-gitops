@@ -13,4 +13,9 @@ software:
   packages:
     - path: ../lib/linux/software/package-identity-probe.sh
       self_service: true
+    # G-1: a new version of the script under a new filename.
+    - path: ../lib/linux/software/package-identity-probe-v2.sh
+      self_service: true
+    # G-2: two .tar.gz versions with versioned filenames in one multi-version package YAML.
+    - path: ../lib/linux/software/probe-tool.package.yml
 settings:
