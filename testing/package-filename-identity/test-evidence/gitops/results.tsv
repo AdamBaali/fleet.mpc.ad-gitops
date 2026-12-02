@@ -1,0 +1,4 @@
+G-1	FAIL	G-1-gitops-script-v2-under-a-new-filename	Apply succeeded with no warning. v2 became its own title, package-identity-probe-v2 (id 5522), next to package-identity-probe (id 5516).
+G-2	FAIL	G-2-gitops-targz-versions-with-versioned-fil	Apply succeeded with no warning. The multi-version package YAML made two titles, probe-tool-1.0.tar.gz (5523) and probe-tool-1.1.tar.gz (5524), not one title with two packages.
+G-3	FAIL	G-3-gitops-upgrade-by-a-new-versioned-url	Apply succeeded with no warning. Titles probe-tool-1.0.tar.gz (5523) and probe-tool-1.1.tar.gz (5524) were deleted, and 1.2 became a new title (5525). A routine upgrade by URL replaces the title instead of adding a version.
+G-4	FAIL	G-4-gitops-identical-package-under-two-filen	Apply succeeded with no warning. The same bytes became two titles, probe-tool-1.2.tar.gz (5525) and probe-tool-1.2-test.tar.gz (5526). The UI rejects the same case (T-2), with the title message.

@@ -1,52 +1,73 @@
 # Draft: feature request for fleetdm/fleet
 
-Title: Add a package to a software title by its contents, not its filename
+Title: Keep a new package version on its software title when only the filename changes
+
+Labels: `~feature fest`, `:product`, `customer-cisneros-l`
 
 ## Goal
 
 | User story |
 |---|
-| As an IT admin, I want to add a new version of a script, .zip or .tar.gz package to its existing software title even when the filename changed, so that I don't have to rename files from vendors or build systems to match the first upload. |
+| As an IT admin, I want a new version of a script, .zip or .tar.gz package to stay on its existing software title when its filename changes, so that I can ship versioned files from vendors and build systems without renaming them, and keep one title per piece of software. |
 
 ## Context
-- Requested by: customer-cisneros-l
-- Fleet version: 4.95.0 and 4.96.0 (code read)
+- Requested by: customer-cisneros-l (manages software with GitOps)
+- Tested on: Fleet 4.95.0. Same code at 4.96.0.
 
-When an admin clicks "Add package" on a software title, Fleet checks that the new package belongs to that title.
-For packages without metadata (.sh, .ps1, .py, .zip, .tar.gz), Fleet takes the title name from the filename.
-So `tool.sh` and `tool-20261120.sh` are different software to Fleet, and the upload fails with:
+Fleet decides which title a package belongs to from the package's identity: bundle ID, upgrade code, or the name in
+the package metadata. Script packages (.sh, .ps1, .py), .zip and .tar.gz have no metadata, so Fleet uses the
+filename. A new version with a new filename is a different piece of software to Fleet.
 
-> Couldn't add. tool-20261120.sh doesn't match the software title. To add it, go to Software and add it as new software.
+Filenames often carry a version, a date or a checksum (`tool-1.2.tar.gz`, `tool-20261120.sh`). Today:
 
-Filenames often carry a date, a build number or a checksum, so this fails on most new versions unless the admin
-renames every file first.
+**GitOps (no error, no warning):**
+- An upgrade that moves a package URL to the next versioned file deletes the old title and makes a new one.
+- A multi-version package YAML ("multiple versions of the same software" in the GitOps docs) makes one title per
+  file when the filenames differ.
+- The same bytes under two filenames become two titles.
 
-The message is also misleading when the bytes are identical. A renamed copy of a package that is already on the
-title gets the title message above, not "tool-test.sh package is already added (same SHA-256 hash)."
-The title check runs before the duplicate hash check.
+**UI and API ("Add package" on a title):**
+- A new version with a new filename is rejected: "Couldn't add. tool-1.2.tar.gz doesn't match the software title.
+  To add it, go to Software and add it as new software."
+- A renamed copy with identical bytes gets the same title message, not "tool-test.sh package is already added (same
+  SHA-256 hash)." The title check runs before the duplicate hash check.
 
 .deb, .rpm, .pkg, .msi and .exe packages aren't affected. Their title comes from package metadata.
 
 ## Requirements
-- [ ] When the admin adds a package to a title, and the package has no extracted identity (no bundle ID, no upgrade
-      code, no metadata name), Fleet adds it to the chosen title whatever its filename.
-- [ ] Fleet still rejects a package whose bundle ID or upgrade code belongs to a different title.
-- [ ] A package with the same SHA-256 as a package already on the title gets the hash conflict message, whatever
-      its filename.
+- [ ] When an admin adds a package to a title (UI or API) and the package has no extracted identity, Fleet adds it
+      to the chosen title whatever its filename.
+- [ ] In GitOps, packages in one package YAML file belong to one title, whatever their filenames.
+- [ ] In GitOps, a package YAML whose URL moves to a new file keeps its title (the package changes, the title stays).
+- [ ] A package whose bundle ID or upgrade code belongs to a different title is still rejected.
+- [ ] A package with the same SHA-256 as one already on the title gets the hash conflict message, whatever its filename.
 
 ## Steps to reproduce
-1. Add `probe.sh` as a custom package to a fleet.
-2. On the `probe` title, click "Add package" and choose a copy named `probe-v2.sh` with one line changed.
-3. Fleet shows "Couldn't add. probe-v2.sh doesn't match the software title."
-4. Repeat step 2 with an unchanged copy named `probe-test.sh`. Fleet shows the same message, not the hash message.
+
+GitOps:
+1. In a fleet, add a package YAML with one entry: `url: https://example.com/tool-1.0.tar.gz` and install and
+   uninstall scripts. Run GitOps. Fleet creates the title `tool-1.0.tar.gz`.
+2. Change the URL to `tool-1.1.tar.gz`. Run GitOps. Fleet deletes `tool-1.0.tar.gz` and creates `tool-1.1.tar.gz`.
+3. List both URLs in the same package YAML. Run GitOps. Fleet keeps two titles, not one title with two packages.
+
+UI:
+1. Add `probe.sh` as a custom package.
+2. On the `probe` title, click "Add package" and choose `probe-v2.sh` with one line changed. Fleet rejects it with
+   "doesn't match the software title".
+3. Repeat with an unchanged copy named `probe-test.sh`. Fleet shows the same title message, not the hash message.
 
 ## Lab reproduction (Fleet 4.95.0, 2026-12-02)
-| Upload to an existing title | Bytes | Result |
-|---|---|---|
-| Same filename | same | 409 "already added (same SHA-256 hash)" |
-| New filename (`-test`) | same | 400 "doesn't match the software title" |
-| New filename (`-v2`) | new | 400 "doesn't match the software title" |
-| Same filename | new | 200, second package on the title |
-| New .tar.gz filename | new | 400 "doesn't match the software title" |
 
-Evidence: `testing/package-filename-identity/` in fleet.mpc.ad-gitops.
+| Path | Change | Result |
+|---|---|---|
+| GitOps | Add `probe-v2.sh` next to `probe.sh` | Two titles |
+| GitOps | One package YAML, `tool-1.0.tar.gz` and `tool-1.1.tar.gz` | Two titles |
+| GitOps | URL moves from 1.0/1.1 to `tool-1.2.tar.gz` | Old titles deleted, new title created |
+| GitOps | One package YAML, `tool-1.2.tar.gz` and identical `tool-1.2-test.tar.gz` | Two titles, same SHA-256 |
+| UI/API | Add package, same filename, same bytes | 409 "already added (same SHA-256 hash)" |
+| UI/API | Add package, new filename, same bytes | 400 "doesn't match the software title" |
+| UI/API | Add package, new filename, new bytes | 400 "doesn't match the software title" |
+| UI/API | Add package, same filename, new bytes | 200, second package on the title |
+| UI/API | Add package, new .tar.gz filename, new bytes | 400 "doesn't match the software title" |
+
+Evidence: `testing/package-filename-identity/` in AdamBaali/fleet.mpc.ad-gitops.

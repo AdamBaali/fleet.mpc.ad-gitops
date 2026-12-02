@@ -1,0 +1,17 @@
+# 2026-12-02T13:19:54Z
+$ scripts/titles.sh 20
+
+fleet 20: 4 installable titles
+title:    package-identity-probe (id 5516, source sh_packages)
+packages: 1
+  package-identity-probe.sh        version=-      sha256=d8beb533b5aebf3d93f1668bd974bc8ee9c35b6b5959c607260d22c19ff9b1b2
+title:    package-identity-probe-v2 (id 5522, source sh_packages)
+packages: 1
+  package-identity-probe-v2.sh     version=-      sha256=a332c3b9ccc8f93f03c75a132ee942f21c6719ff090885c81e2a4ea3783164cc
+title:    probe-tool-1.0.tar.gz (id 5523, source tgz_packages)
+packages: 1
+  probe-tool-1.0.tar.gz            version=-      sha256=814a27cd806a82932f358ad535d3ba8f41b413d62fead5a6073516b6c76c1fcc
+title:    probe-tool-1.1.tar.gz (id 5524, source tgz_packages)
+packages: 1
+  probe-tool-1.1.tar.gz            version=-      sha256=bff1b56b9f818a87d17f6e0acc6c380c140b185fff09b6fb3f92c9153d71cc8b
+[exit 0]

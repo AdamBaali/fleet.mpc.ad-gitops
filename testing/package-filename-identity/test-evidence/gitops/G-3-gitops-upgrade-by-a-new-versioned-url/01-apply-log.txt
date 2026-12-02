@@ -1,0 +1,16 @@
+# 2026-12-02T13:23:16Z
+$ gh run view 46890628099 --repo AdamBaali/fleet.mpc.ad-gitops --log | grep "Package Identity Lab\|probe-tool\|rror" | grep -v "would" | sed "s/^.*Z //"
+
+[+] downloading software package - probe-tool-1.2.tar.gz ...
+[+] downloaded software package - probe-tool-1.2.tar.gz
+[+] applying DDM assets for fleet Package Identity Lab
+[+] applying MDM profiles for fleet Package Identity Lab
+[+] applied 0 scripts for fleet Package Identity Lab
+[+] applying 3 software packages for fleet Package Identity Lab
+[+] downloading software package - probe-tool-1.2.tar.gz ...
+[+] downloaded software package - probe-tool-1.2.tar.gz
+[+] applied 3 software packages for fleet Package Identity Lab
+[-] deleted software - probe-tool-1.0.tar.gz
+[-] deleted software - probe-tool-1.1.tar.gz
+[+] applying 0 app store apps for fleet Package Identity Lab
+[exit 0]

@@ -7,20 +7,24 @@ Every test below shows its result, the pictures and links to the raw output. Gen
 | Result | Tests |
 |---|---|
 | PASS | 3 |
-| FAIL | 3 |
+| FAIL | 7 |
 | info | 1 |
 
 | Group | Test | Result | Section |
 |---|---|---|---|
-| Lab Fleet 4.95.0 | T-0: Lab setup | info | [open](#t-0-lab-setup) |
-| Lab Fleet 4.95.0 | T-1: Same name, same bytes | PASS | [open](#t-1-same-name-same-bytes) |
-| Lab Fleet 4.95.0 | T-2: New name, same bytes | FAIL | [open](#t-2-new-name-same-bytes) |
-| Lab Fleet 4.95.0 | T-3: New name, new bytes | FAIL | [open](#t-3-new-name-new-bytes) |
-| Lab Fleet 4.95.0 | T-4: Same name, new bytes | PASS | [open](#t-4-same-name-new-bytes) |
-| Lab Fleet 4.95.0 | T-5: tar.gz base title | PASS | [open](#t-5-targz-base-title) |
-| Lab Fleet 4.95.0 | T-6: tar.gz new name, new bytes | FAIL | [open](#t-6-targz-new-name-new-bytes) |
+| API on lab Fleet 4.95.0 | T-0: Lab setup | info | [open](#t-0-lab-setup) |
+| API on lab Fleet 4.95.0 | T-1: Same name, same bytes | PASS | [open](#t-1-same-name-same-bytes) |
+| API on lab Fleet 4.95.0 | T-2: New name, same bytes | FAIL | [open](#t-2-new-name-same-bytes) |
+| API on lab Fleet 4.95.0 | T-3: New name, new bytes | FAIL | [open](#t-3-new-name-new-bytes) |
+| API on lab Fleet 4.95.0 | T-4: Same name, new bytes | PASS | [open](#t-4-same-name-new-bytes) |
+| API on lab Fleet 4.95.0 | T-5: tar.gz base title | PASS | [open](#t-5-targz-base-title) |
+| API on lab Fleet 4.95.0 | T-6: tar.gz new name, new bytes | FAIL | [open](#t-6-targz-new-name-new-bytes) |
+| GitOps on lab Fleet 4.95.0 | G-1: GitOps: script v2 under a new filename | FAIL | [open](#g-1-gitops-script-v2-under-a-new-filename) |
+| GitOps on lab Fleet 4.95.0 | G-2: GitOps: tar.gz versions with versioned filenames | FAIL | [open](#g-2-gitops-targz-versions-with-versioned-filenames) |
+| GitOps on lab Fleet 4.95.0 | G-3: GitOps: upgrade by a new versioned URL | FAIL | [open](#g-3-gitops-upgrade-by-a-new-versioned-url) |
+| GitOps on lab Fleet 4.95.0 | G-4: GitOps: identical package under two filenames | FAIL | [open](#g-4-gitops-identical-package-under-two-filenames) |
 
-## Lab Fleet 4.95.0
+## API on lab Fleet 4.95.0
 
 ### T-0: Lab setup
 
@@ -96,5 +100,51 @@ Every test below shows its result, the pictures and links to the raw output. Gen
 - **Expected:** Today (code read): 400 title mismatch. Asked for: 200
 
 **Output:** [01-upload.txt](test-evidence/lab/T-6-targz-new-name-new-bytes/01-upload.txt) · [02-title-after.txt](test-evidence/lab/T-6-targz-new-name-new-bytes/02-title-after.txt)
+
+---
+
+## GitOps on lab Fleet 4.95.0
+
+### G-1: GitOps: script v2 under a new filename
+
+**Result: FAIL** · [full notes](test-evidence/gitops/G-1-gitops-script-v2-under-a-new-filename/result.md)
+
+- **Objective:** Apply package-identity-probe.sh and package-identity-probe-v2.sh in one fleet
+- **Expected:** Asked for: both on one title. Code read: two titles
+
+**Output:** [01-apply-log.txt](test-evidence/gitops/G-1-gitops-script-v2-under-a-new-filename/01-apply-log.txt) · [02-titles-after.txt](test-evidence/gitops/G-1-gitops-script-v2-under-a-new-filename/02-titles-after.txt)
+
+---
+
+### G-2: GitOps: tar.gz versions with versioned filenames
+
+**Result: FAIL** · [full notes](test-evidence/gitops/G-2-gitops-targz-versions-with-versioned-fil/result.md)
+
+- **Objective:** Apply probe-tool-1.0.tar.gz and probe-tool-1.1.tar.gz from one multi-version package YAML
+- **Expected:** Asked for: one title with two packages. Code read: two titles
+
+**Output:** [01-titles-after.txt](test-evidence/gitops/G-2-gitops-targz-versions-with-versioned-fil/01-titles-after.txt)
+
+---
+
+### G-3: GitOps: upgrade by a new versioned URL
+
+**Result: FAIL** · [full notes](test-evidence/gitops/G-3-gitops-upgrade-by-a-new-versioned-url/result.md)
+
+- **Objective:** Change the package YAML from probe-tool 1.0 and 1.1 to probe-tool-1.2.tar.gz only, as a routine upgrade does
+- **Expected:** Asked for: the same title with the new package. Code read: old titles deleted, a new title made
+
+**Output:** [01-apply-log.txt](test-evidence/gitops/G-3-gitops-upgrade-by-a-new-versioned-url/01-apply-log.txt) · [02-titles-after.txt](test-evidence/gitops/G-3-gitops-upgrade-by-a-new-versioned-url/02-titles-after.txt)
+
+---
+
+### G-4: GitOps: identical package under two filenames
+
+**Result: FAIL** · [full notes](test-evidence/gitops/G-4-gitops-identical-package-under-two-filen/result.md)
+
+- **Objective:** List probe-tool-1.2.tar.gz and probe-tool-1.2-test.tar.gz (same SHA-256) in one package YAML
+- **Expected:** Asked for: Fleet sees one package. Code read: two titles with the same bytes
+
+**Output:** [01-apply-log.txt](test-evidence/gitops/G-4-gitops-identical-package-under-two-filen/01-apply-log.txt) · [02-titles-after.txt](test-evidence/gitops/G-4-gitops-identical-package-under-two-filen/02-titles-after.txt)
 
 ---

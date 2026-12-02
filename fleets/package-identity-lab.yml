@@ -4,6 +4,8 @@
 # titles after the filename. Packages with metadata (.deb, .rpm, .pkg, .msi) are named from
 # that metadata, so a rename doesn't change their title.
 # A GitOps apply removes packages that the tests add to the title by API. That resets the lab.
+# The GitOps runs (G-1 to G-4) added packages here and were reset to this base afterwards. Their
+# inputs stay at the commits that the test project's HANDOFF.md names.
 name: "Package Identity Lab"
 policies:
 reports:
@@ -13,9 +15,4 @@ software:
   packages:
     - path: ../lib/linux/software/package-identity-probe.sh
       self_service: true
-    # G-1: a new version of the script under a new filename.
-    - path: ../lib/linux/software/package-identity-probe-v2.sh
-      self_service: true
-    # G-2: two .tar.gz versions with versioned filenames in one multi-version package YAML.
-    - path: ../lib/linux/software/probe-tool.package.yml
 settings:

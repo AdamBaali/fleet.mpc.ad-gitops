@@ -1,0 +1,85 @@
+# 2026-12-02T13:19:37Z
+$ gh run view 46890023705 --repo AdamBaali/fleet.mpc.ad-gitops --log | grep "Package Identity Lab\|software package\|deleted software" | sed "s/^.*Z //"
+
+[+] would've applied 0 software packages for fleet android-pin-test-block0
+[+] would've applied 0 software packages for fleet Device IDs Lab
+[+] downloading software package - munkitools-7.1.2.5700.pkg ...
+[+] skipped downloading the software package (already in storage) - munkitools-7.1.2.5700.pkg
+[+] would've applied 1 software package for fleet 🐧 Flock to Fedora
+[+] would've applied 0 software packages for fleet Home devices
+[+] would've applied 0 software packages for fleet iOS Google Lab
+[+] would've applied 0 software packages for fleet Linux LUKS Lab
+[+] would've applied DDM assets for fleet Package Identity Lab
+[+] would've applied MDM profiles for new fleet Package Identity Lab
+[+] would've applied 0 scripts for fleet Package Identity Lab
+[+] downloading software package - probe-tool-1.0.tar.gz ...
+[+] downloaded software package - probe-tool-1.0.tar.gz
+[+] downloading software package - probe-tool-1.1.tar.gz ...
+[+] downloaded software package - probe-tool-1.1.tar.gz
+[+] would've applied 4 software packages for fleet Package Identity Lab
+[-] would've deleted software - probe-tool.tar.gz
+[+] would've applied 0 app store apps for fleet Package Identity Lab
+[+] skipped downloading the software package (already in storage) - duo-desktop-latest.amd64.deb
+[+] skipped downloading the software package (already in storage) - Duo Desktop
+[+] skipped downloading the software package (already in storage) - Duo Desktop
+[+] skipped downloading the software package (already in storage) - Mozilla Firefox
+[+] would've applied 4 software packages for fleet Ping Duo Lab
+[+] skipped downloading the software package (already in storage) - Google Chrome
+[+] skipped downloading the software package (already in storage) - swiftDialog
+[+] would've applied 2 software packages for fleet Power Nap Lab
+[+] skipped downloading the software package (already in storage) - Privileges
+[+] would've applied 1 software package for fleet Privileges Lab
+[+] would've applied 0 software packages for fleet ServiceNow ITAM Lab
+[+] would've applied 1 software package for fleet Temp Admin Lab
+[+] would've applied 0 software packages for fleet Windows BitLocker Lab
+[+] would've applied 0 software packages for fleet Windows Reset Lab
+[+] would've applied 0 software packages for fleet 'Unassigned'
+[+] applying 0 software packages for fleet android-pin-test-block0
+[+] applied 0 software packages for fleet android-pin-test-block0
+[+] applying 0 software packages for fleet Device IDs Lab
+[+] applied 0 software packages for fleet Device IDs Lab
+[+] applying 1 software package for fleet 🐧 Flock to Fedora
+[+] downloading software package - munkitools-7.1.2.5700.pkg ...
+[+] skipped downloading the software package (already in storage) - munkitools-7.1.2.5700.pkg
+[+] applied 1 software package for fleet 🐧 Flock to Fedora
+[+] applying 0 software packages for fleet Home devices
+[+] applied 0 software packages for fleet Home devices
+[+] applying 0 software packages for fleet iOS Google Lab
+[+] applied 0 software packages for fleet iOS Google Lab
+[+] applying 0 software packages for fleet Linux LUKS Lab
+[+] applied 0 software packages for fleet Linux LUKS Lab
+[+] applying DDM assets for fleet Package Identity Lab
+[+] applying MDM profiles for fleet Package Identity Lab
+[+] applied 0 scripts for fleet Package Identity Lab
+[+] applying 4 software packages for fleet Package Identity Lab
+[+] downloading software package - probe-tool-1.0.tar.gz ...
+[+] downloaded software package - probe-tool-1.0.tar.gz
+[+] downloading software package - probe-tool-1.1.tar.gz ...
+[+] downloaded software package - probe-tool-1.1.tar.gz
+[+] applied 4 software packages for fleet Package Identity Lab
+[-] deleted software - probe-tool.tar.gz
+[+] applying 0 app store apps for fleet Package Identity Lab
+[+] applying 4 software packages for fleet Ping Duo Lab
+[+] skipped downloading the software package (already in storage) - duo-desktop-latest.amd64.deb
+[+] skipped downloading the software package (already in storage) - Duo Desktop
+[+] skipped downloading the software package (already in storage) - Duo Desktop
+[+] skipped downloading the software package (already in storage) - Mozilla Firefox
+[+] applied 4 software packages for fleet Ping Duo Lab
+[+] applying 2 software packages for fleet Power Nap Lab
+[+] skipped downloading the software package (already in storage) - Google Chrome
+[+] skipped downloading the software package (already in storage) - swiftDialog
+[+] applied 2 software packages for fleet Power Nap Lab
+[+] applying 1 software package for fleet Privileges Lab
+[+] skipped downloading the software package (already in storage) - Privileges
+[+] applied 1 software package for fleet Privileges Lab
+[+] applying 0 software packages for fleet ServiceNow ITAM Lab
+[+] applied 0 software packages for fleet ServiceNow ITAM Lab
+[+] applying 1 software package for fleet Temp Admin Lab
+[+] applied 1 software package for fleet Temp Admin Lab
+[+] applying 0 software packages for fleet Windows BitLocker Lab
+[+] applied 0 software packages for fleet Windows BitLocker Lab
+[+] applying 0 software packages for fleet Windows Reset Lab
+[+] applied 0 software packages for fleet Windows Reset Lab
+[+] applying 0 software packages for fleet 'Unassigned'
+[+] applied 0 software packages for fleet 'Unassigned'
+[exit 0]
