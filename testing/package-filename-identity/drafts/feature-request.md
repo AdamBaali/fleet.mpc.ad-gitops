@@ -40,6 +40,12 @@ Filenames often carry a version, a date or a checksum (`tool-1.2.tar.gz`, `tool-
 .deb, .rpm, .pkg, .msi and .exe packages aren't affected. Their title comes from package metadata.
 
 ## Requirements
+Minimum, even if the rest is out of scope (this is the customer's first ask):
+- [ ] When Fleet rejects a package for a title, the message names the real cause: the name Fleet read from the
+      package (the filename, for packages without metadata) doesn't match the title. For example: "Couldn't add.
+      Fleet names this package "tool-1.2.tar.gz" from its filename, which doesn't match "tool-1.0.tar.gz"."
+
+Full request:
 - [ ] When an admin adds a package to a title (UI or API) and the package has no extracted identity, Fleet adds it
       to the chosen title whatever its filename.
 - [ ] In GitOps, packages in one package YAML file belong to one title, whatever their filenames.
