@@ -1,8 +1,13 @@
-# One tool upgraded the GitOps way: the URL moves to the next versioned file.
-# A .tar.gz has no metadata, so Fleet names its title after the filename. This file tests whether
-# the upgrade keeps the title or replaces it. See testing/package-filename-identity/ (G-3).
-# The URL pins the commit that added the file, so a later move or rewrite can't change the bytes.
+# probe-tool 1.2 and an identical copy under a new filename, the customer's case through GitOps.
+# A .tar.gz has no metadata, so Fleet names its title after the filename. This file tests what Fleet
+# does with the same bytes under two names. See testing/package-filename-identity/ (G-4).
+# The URLs pin the commit that added the files, so a later move or rewrite can't change the bytes.
 - url: https://raw.githubusercontent.com/AdamBaali/fleet.mpc.ad-gitops/44935bc8928aaeb2f7010874f8b8d28ce3921107/lib/linux/software/probe-tool/probe-tool-1.2.tar.gz
+  install_script:
+    path: probe-tool/install.sh
+  uninstall_script:
+    path: probe-tool/uninstall.sh
+- url: https://raw.githubusercontent.com/AdamBaali/fleet.mpc.ad-gitops/44935bc8928aaeb2f7010874f8b8d28ce3921107/lib/linux/software/probe-tool/probe-tool-1.2-test.tar.gz
   install_script:
     path: probe-tool/install.sh
   uninstall_script:
