@@ -2,7 +2,12 @@
 
 Title: Keep a new package version on its software title when only the filename changes
 
-Labels: `~feature fest`, `:product`, `customer-cisneros-l`
+Labels: `:product`, `customer-cisneros-l`
+
+Fleet's feature request template asks a Fleetie filing for a customer for a Gong snippet, with the
+"User requested this because / In the interim / Eventually" lines left as TODO for product design. The
+paste-ready version in that shape, with the Gong link, is in `private/feature-request-final.md`. This file
+keeps the full detail.
 
 ## Goal
 
