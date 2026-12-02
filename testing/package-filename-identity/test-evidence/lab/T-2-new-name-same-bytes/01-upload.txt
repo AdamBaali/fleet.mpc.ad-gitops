@@ -1,0 +1,9 @@
+# 2026-12-02T13:01:37Z
+$ 'testing/package-filename-identity/scripts/upload.sh' '$WORK/renamed/package-identity-probe-test.sh' 20 5516 
+
+file:     package-identity-probe-test.sh
+sha256:   d8beb533b5aebf3d93f1668bd974bc8ee9c35b6b5959c607260d22c19ff9b1b2
+title_id: 5516
+http:     400
+message:  Couldn't add. package-identity-probe-test.sh doesn't match the software title. To add it, go to Software and add it as new software.
+[exit 0]

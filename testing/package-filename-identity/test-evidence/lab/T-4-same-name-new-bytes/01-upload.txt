@@ -1,0 +1,10 @@
+# 2026-12-02T13:01:38Z
+$ 'testing/package-filename-identity/scripts/upload.sh' '$WORK/v2-same/package-identity-probe.sh' 20 5516 
+
+file:     package-identity-probe.sh
+sha256:   9ba02d6b3470a0b14dfb395079126fd8c885575cdf392160bd737e219139c7bc
+title_id: 5516
+http:     200
+message:  <none>
+software_package: {'team_id': 20, 'title_id': 5516, 'name': 'package-identity-probe.sh', 'icon_url': None, 'version': '', 'platform': 'linux', 'uploaded_at': '2026-12-02T13:01:38.641787Z', 'installer_id': 515, 'install_script': '#!/bin/sh\n# Script-only package for the Package Identity Lab. Fleet names a script package\'s title\n# after its filename, so this file is the base title that the filename tests add versions to.\n# It only writes a marker, so installing it on a lab host changes nothing else.\nset -eu\nmarker=/var/tmp/fleet-package-identity-probe\necho "package-identity-probe v2 installed $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$marker"\ncat "$marker"\n', 'pre_install_query': '', 'post_install_script': '', 'uninstall_script': '', 'hash_sha256': '9ba02d6b3470a0b14dfb395079126fd8c885575cdf392160bd737e219139c7bc', 'self_service': False, 'url': '', 'fleet_maintained_app_id': None, 'automatic_install_policies': None, 'labels_include_any': None, 'labels_exclude_any': None, 'labels_include_all': None, 'categories': None, 'display_name': '', 'patch_policy': None, 'fleet_id': 20}
+[exit 0]

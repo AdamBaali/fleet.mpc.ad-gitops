@@ -1,0 +1,9 @@
+# 2026-12-02T13:01:36Z
+$ 'testing/package-filename-identity/scripts/upload.sh' '$WORK/same/package-identity-probe.sh' 20 5516 
+
+file:     package-identity-probe.sh
+sha256:   d8beb533b5aebf3d93f1668bd974bc8ee9c35b6b5959c607260d22c19ff9b1b2
+title_id: 5516
+http:     409
+message:  package-identity-probe.sh package is already added (same SHA-256 hash).
+[exit 0]

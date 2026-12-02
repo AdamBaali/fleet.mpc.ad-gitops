@@ -1,0 +1,5 @@
+# 2026-12-02T13:01:34Z
+$ 'testing/_framework/bin/fleet-api.sh' version
+
+4.95.0
+[exit 0]

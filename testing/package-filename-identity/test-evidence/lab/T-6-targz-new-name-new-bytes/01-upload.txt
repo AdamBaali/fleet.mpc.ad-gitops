@@ -1,0 +1,9 @@
+# 2026-12-02T13:01:40Z
+$ 'testing/package-filename-identity/scripts/upload.sh' '$WORK/tgz/probe-tool-test.tar.gz' 20 5521 '$WORK/tgz/install.sh' '$WORK/tgz/uninstall.sh'
+
+file:     probe-tool-test.tar.gz
+sha256:   e343267d4090cb76d5e1f687bfe12ef42cbb4cc5884596546f0298c557466267
+title_id: 5521
+http:     400
+message:  Couldn't add. probe-tool-test.tar.gz doesn't match the software title. To add it, go to Software and add it as new software.
+[exit 0]
