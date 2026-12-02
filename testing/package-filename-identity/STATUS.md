@@ -6,4 +6,5 @@ Updated: 2026-12-02, CET
 The Package Identity Lab fleet on the lab Fleet. No hosts, VMs or phones.
 
 ## Now
-Lab run done. Waiting on a UI screenshot and the customer's package type before filing the feature request.
+API and GitOps runs are done. The lab fleet is back to its base package (one title, checked after apply run 46891878029).
+The feature request in `drafts/feature-request.md` is ready to file.
