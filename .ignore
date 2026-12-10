@@ -1,0 +1,3 @@
+# Search tools (rg, Claude Code's Grep) skip these. Evidence is read on purpose, through a project's EVIDENCE.md.
+testing/*/test-evidence/
+extensions/*/*.exe

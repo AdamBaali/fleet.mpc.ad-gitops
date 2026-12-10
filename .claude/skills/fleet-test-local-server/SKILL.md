@@ -1,6 +1,6 @@
 ---
 name: fleet-test-local-server
-description: Run a throwaway Fleet Premium server on this Mac in Docker, at a customer's exact version, with simulated hosts, Docker Linux hosts, and Lima, Tart or QEMU VMs enrolled into it. Use when a Fleet test needs a specific Fleet version, an upgrade rehearsal, a clean server, API or GitOps behaviour, load, or would otherwise touch the shared lab Fleet, and does not need ABM, VPP, Android Enterprise, real Apple MDM, or a public URL.
+description: Run a throwaway Fleet Premium server on this Mac in Docker at an exact version, with simulated hosts and Docker, Lima, Tart or QEMU hosts enrolled. Use for version-specific tests, upgrade rehearsals, API or GitOps behaviour, or anything that would touch the shared lab Fleet. Not for ABM, VPP, Android Enterprise or real Apple MDM.
 allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -10,8 +10,9 @@ Task: $ARGUMENTS
 
 Read `testing/_framework/guides/local-fleet.md` and `guides/lab-capacity.md`. Then:
 
-1. Decide the server. Use the local one unless the test needs ABM, VPP, Android Enterprise, real Apple MDM, a public URL,
-   or the lab's existing hosts. Say which one and why in `TEST_PLAN.md`.
+1. Decide the server. Use the local one unless the test needs ABM, VPP, Android Enterprise, real Apple MDM, or the lab's
+   existing hosts. For a public HTTPS name, run `local/fleet-tunnel.sh` (see the guide). Say which server and why in
+   `TEST_PLAN.md`.
 2. `testing/_framework/local/fleet-local.sh up <tag>` with the customer's Fleet version (for example `v4.96.0`). Record
    `fleet-local.sh status` as the first evidence item. Run `bin/status.sh` first: another session may already use it;
    then make your own fleet instead of resetting.

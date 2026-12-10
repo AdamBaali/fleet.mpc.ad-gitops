@@ -1,5 +1,10 @@
 See README.md for how this repository is organized, and testing/_framework/README.md for the testing method.
 
+Keep sessions cheap:
+- For a project's state, read its README.md status line and EVIDENCE.md. Open `test-evidence/` files only to check a claim.
+- Use the helpers in `testing/_framework/` (fleet-api.sh, build-fleetd.sh, ev.sh) before writing a new script.
+- Prefer the local Fleet (`local/fleet-local.sh`) and Docker or Lima hosts over the lab Fleet and QEMU VMs.
+
 Writing style for docs and comments: short, declarative sentences in the active voice. Sentence case headings. No em dashes.
 No filler words (very, really, actually, basically, just, powerful, seamless). Say "hosts", not "endpoints" or "agents".
 Comments explain why a choice was made, not what the code does. Never commit secrets.
