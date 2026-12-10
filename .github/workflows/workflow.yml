@@ -4,13 +4,15 @@ on:
   push:
     branches:
       - main
-    # Notes, test evidence and the Duo sync don't change Fleet, so they don't need a live apply.
+    # Notes, test evidence and agent skills don't change Fleet, so they don't need a live apply.
     paths-ignore:
       - 'testing/**'
       - 'fleets/*/**'
       - '**.md'
-      - '.github/workflows/duo-sync*.yml'
-      - '.github/workflows/google-sync*.yml'
+      - '.agents/**'
+      - '.claude/**'
+      - '.github/scripts/**'
+      - '.github/workflows/skill-sync-check.yml'
   pull_request:
   workflow_dispatch: # allows manual triggering
   schedule:
