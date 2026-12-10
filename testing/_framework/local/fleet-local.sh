@@ -102,7 +102,7 @@ first_setup() {
 # Fleet's MCP endpoint accepts API-only users only. Claude Code reads the token from mcp.token at each connect
 # (headersHelper), so a new token after a reset needs no change to its config.
 mcp_setup() {
-  local t="$D/mcp.token" root out
+  local t="$D/mcp.token" root main out
   if ! { [ -s "$t" ] && curl -skf -o /dev/null -H "Authorization: Bearer $(cat "$t")" "$URL/api/v1/fleet/me"; }; then
     # The old token is gone or the data was reset: replace the user, since Fleet never shows a token twice.
     curl -sk -H "Authorization: Bearer $(token)" "$URL/api/v1/fleet/users" | python3 -I -c '
@@ -119,6 +119,22 @@ for u in json.load(sys.stdin).get("users",[]):
   # Registered per checkout (local scope), so other repos never see this server.
   (cd "$root" && claude mcp get fleet-local >/dev/null 2>&1 || claude mcp add-json --scope local fleet-local \
     "{\"type\":\"http\",\"url\":\"$URL/api/v1/fleet/mcp\",\"headersHelper\":\"printf '{\\\"Authorization\\\":\\\"Bearer %s\\\"}' \\\"\$(cat $t)\\\"\"}" >/dev/null)
+  main=$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")
+  # A worktree made with plain git worktree add misses .worktreeinclude, and ~/.claude.json keys the servers
+  # switched off per checkout by path. Copy both from the main checkout so every worktree loads the same tools.
+  if [ "$root" != "$main" ]; then
+    [ -f "$root/.claude/settings.local.json" ] || { [ -f "$main/.claude/settings.local.json" ] &&
+      mkdir -p "$root/.claude" && cp "$main/.claude/settings.local.json" "$root/.claude/"; }
+    python3 -I - "$HOME/.claude.json" "$main" "$root" <<'P'
+import json,os,sys
+p,main,root=sys.argv[1:]; d=json.load(open(p)); pr=d.get("projects",{})
+off=pr.get(main,{}).get("disabledMcpServers",[]); cur=pr.setdefault(root,{}).get("disabledMcpServers",[])
+if off and not set(off)<=set(cur):
+    pr[root]["disabledMcpServers"]=sorted(set(cur)|set(off))
+    open(p+".tmp","w").write(json.dumps(d,indent=2)); os.replace(p+".tmp",p)
+    print("Switched off the same MCP servers here as in the main checkout.")
+P
+  fi
   # The server certificate is self-signed. Trust that one file for this checkout, not all TLS.
   python3 -I - "$root/.claude/settings.local.json" "$D/server.crt" <<'P'
 import json,os,sys
