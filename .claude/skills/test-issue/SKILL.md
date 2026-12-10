@@ -1,7 +1,7 @@
 ---
 name: test-issue
 description: Point at a GitHub issue and get a test brief to review, then, after approval, have agents run the tests with the repo's framework. Use when the user gives an issue link or number and wants it tested, reproduced, or investigated in the lab ("test this issue", "what do we need for #123", "kick off testing").
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash, Agent, mcp__Pylon__search_accounts, mcp__Pylon__get_account, mcp__Pylon__search_issues, mcp__Pylon__get_issue, mcp__Pylon__get_issue_messages, mcp__Slack__slack_search_public_and_private, mcp__Slack__slack_read_thread, mcp__Slack__slack_read_channel, mcp__Gong__ask_account, mcp__Gong__ask_deal, mcp__Gong__generate_brief
+allowed-tools: Read, Grep, Glob, Edit, Write, Bash, Agent
 ---
 
 # Test an issue
