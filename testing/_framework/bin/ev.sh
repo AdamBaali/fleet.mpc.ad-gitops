@@ -16,7 +16,11 @@ ev_init() { # id, title, objective, expected  -> creates the test folder and res
 ev_cmd() { # id, label, command  -> runs it, saves the redacted output as NN-label.txt and lists it in result.md
   local d n f; d=$(_dir "$1"); n=$(printf '%02d' $(( $(_n "$1") + 1 ))); f="$d/$n-$2.txt"
   { echo "# $(date -u +%FT%TZ)"; echo "\$ $3"; echo; bash -c "$3" 2>&1; echo "[exit $?]"; } | redact > "$f"
-  echo "- \`$n-$2.txt\`: \`$(echo "$3" | cut -c1-110)\`" >> "$d/result.md"; cat "$f"
+  echo "- \`$n-$2.txt\`: \`$(echo "$3" | cut -c1-110)\`" >> "$d/result.md"
+  # Print only the tail: whatever lands on stdout is read by Claude, and the full output is already in the file.
+  # EV_TAIL=0 prints all of it.
+  local t=${EV_TAIL:-20} l; l=$(wc -l < "$f" | tr -d ' ')
+  if [ "$t" = 0 ] || [ "$l" -le "$t" ]; then cat "$f"; else echo "[$l lines in $f, last $t below]"; tail -n "$t" "$f"; fi
 }
 ev_shot() { # id, label, [window-owner-app]  -> window-only screenshot as NN-label.png (never the whole screen)
   local d n f w; d=$(_dir "$1"); n=$(printf '%02d' $(( $(_n "$1") + 1 ))); f="$d/$n-$2.png"

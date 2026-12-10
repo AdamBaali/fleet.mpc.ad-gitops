@@ -38,6 +38,7 @@ Then write `TEST_PLAN.md` and pick a host guide:
 ```bash
 ev_init T-1 "name" "objective" "expected"      # makes <ID>-<slug>/result.md
 ev_cmd  T-1 label "command"                    # runs it, saves the masked output as NN-label.txt
+                                               # prints the last 20 lines; EV_TAIL=0 prints all
 ev_shot T-1 label "Google Chrome"              # window-only screenshot (macOS)
 ev_verdict T-1 PASS|FAIL|PARTIAL|NOT-RUN|BLOCKED "one line"
 bin/build-evidence-index.py testing/<project> "<title>" <group>:<Name>    # writes EVIDENCE.md
