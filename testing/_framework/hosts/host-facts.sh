@@ -21,7 +21,9 @@ case "$(uname -s)" in
     echo "package_mgr    $(for p in apt dnf rpm-ostree pacman zypper; do command -v $p >/dev/null && printf '%s ' $p; done)"
     echo "selinux        $(getenforce 2>/dev/null || echo n/a)"
     echo "session_type   ${XDG_SESSION_TYPE:-none}"
-    orbit=/opt/orbit/bin/orbit/linux/stable/orbit; osq=/opt/orbit/bin/osqueryd/linux/stable/osqueryd ;;
+    # arm64 builds install under linux-arm64, amd64 under linux.
+    d=linux; [ "$(uname -m)" = aarch64 ] && d=linux-arm64
+    orbit=/opt/orbit/bin/orbit/$d/stable/orbit; osq=/opt/orbit/bin/osqueryd/$d/stable/osqueryd ;;
 esac
 # fleetd paths are the defaults. A missing line means fleetd is not installed there, or is installed somewhere else.
 [ -x "$orbit" ] && echo "orbit          $("$orbit" --version 2>&1 | head -1)" || echo "orbit          not found at default path"

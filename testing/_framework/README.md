@@ -30,7 +30,7 @@ export EV=$PWD/testing/<project>/test-evidence/<group> SECRETS_ENV=$PWD/testing/
 Then write `TEST_PLAN.md` and pick a host guide:
 [Windows](guides/windows-hosts.md) · [Linux](guides/linux-hosts.md) · [macOS](guides/macos-hosts.md) ·
 [phones and video](guides/phones-and-video.md) · [Fleet and packages](guides/fleet-and-packages.md) ·
-[overnight runs](guides/overnight.md).
+[overnight runs](guides/overnight.md) · [local Fleet server](guides/local-fleet.md) · [lab capacity](guides/lab-capacity.md).
 
 
 ## Record evidence
@@ -47,26 +47,49 @@ bin/build-evidence-index.py testing/<project> "<title>" <group>:<Name>    # writ
 Record a failure before fixing it. Keep both runs. One `## Result:` line per test.
 
 
+## Day-to-day helpers
+
+Use these instead of writing a new copy in each project. Older projects keep their own scripts as evidence of what ran.
+
+```bash
+bin/fleet-api.sh host <serial|uuid|hostname|id>        # one host: versions, fleet, MDM, status
+bin/fleet-api.sh watch <host> [secs] [interval]        # a line each time fleet, MDM, labels or profiles change
+bin/fleet-api.sh run-script <host id> <name> <fleet>   # run a saved script, print exit code and output
+bin/fleet-api.sh get|send ...                          # any other API call, token kept out of argv
+bin/build-fleetd.sh --fleet <id> --type pkg|msi|deb|rpm [--arch arm64] [--host-url URL]
+local/fleet-local.sh up [tag] | sim <count> | reset    # a throwaway Fleet Premium server in Docker
+hosts/linux-docker.sh up <name> [image] [package]      # a Linux host in seconds
+vm/lima.sh up <name>  ·  vm/tart.sh up <name>          # Linux and macOS VMs
+```
+
+Credentials come from `FLEET_ENV` (default `./private/fleet.env`), then `FLEET_URL` and `FLEET_API_TOKEN`, then the
+fleetctl context in `FLEET_CONTEXT`. The helpers work on Fleet 4 and Fleet 5 servers.
+
+
 ## What is here
 
 | Path | What |
 |---|---|
-| `bin/` | `issue.sh` (saves an issue, its comments and parent to `private/`), `customer.sh` (customer label to name, from the confidential repo's labels), `ev.sh`, `build-evidence-index.py`, `new-project.sh`, `fleet-api.sh` (read-only), `clock-check.sh`, `status.sh`, `redact.py`, `overnight.py` |
+| `bin/` | `issue.sh` (saves an issue, its comments and parent to `private/`), `customer.sh` (customer label to name, from the confidential repo's labels), `ev.sh`, `build-evidence-index.py`, `new-project.sh`, `fleet-api.sh`, `build-fleetd.sh`, `clock-check.sh`, `status.sh`, `redact.py`, `overnight.py` |
+| `local/fleet-local.sh` | Local Fleet server and simulated hosts ([guide](guides/local-fleet.md)) |
 | `hosts/host-facts.sh`, `host-facts.ps1` | Run on a host: OS, fleetd, time. The first evidence item |
+| `hosts/linux-docker.sh` | Linux hosts as Docker containers, fleetd included |
 | `tools/phone-cam.sh` | Record a phone screen with a UTC clock and a live view |
 | `tools/macterm.sh`, `winid.swift`, `maskbox.swift` | Window-only screenshots and masking (macOS) |
-| `vm/` | QEMU tools for Windows VMs ([vm/README.md](vm/README.md)). `screen.sh` and `ocr.py` read, wait on, and click screen text locally |
+| `vm/` | `lima.sh` (Linux VMs), `tart.sh` (macOS VMs), QEMU tools for Windows VMs ([vm/README.md](vm/README.md)). `screen.sh` and `ocr.py` read, wait on, and click screen text locally |
 | `claude/settings.example.json` | Allow rules for unattended runs. Copy what you need into `.claude/settings.local.json` |
 | `guides/` | One page per host type |
 | `templates/` | BRIEF, QUEUE, README, TEST_PLAN, RESULTS, NOTES, STATUS, HANDOFF, ISSUE_UPDATE |
 
 Skills in `.claude/skills/`: `test-issue` (start here), `fleet-test-project`, `fleet-test-windows-host`, `fleet-test-linux-host`,
-`fleet-test-macos-host`, `fleet-test-phone-video`, `fleet-test-overnight`, `fleet-gitops`.
+`fleet-test-macos-host`, `fleet-test-phone-video`, `fleet-test-overnight`, `fleet-test-local-server`, `fleet-gitops`.
 
 One-time setup on a Mac:
 ```bash
 swiftc -O -o /usr/local/bin/winid   testing/_framework/tools/winid.swift
 swiftc -O -o /usr/local/bin/maskbox testing/_framework/tools/maskbox.swift
-brew install ffmpeg qemu swtpm tesseract
+brew install ffmpeg qemu swtpm tesseract jq
+brew install lima                      # Linux VMs
+brew install cirruslabs/cli/tart sshpass   # macOS VMs (Tart is fair-source licensed)
 python3 -m pip install --user pillow
 ```
