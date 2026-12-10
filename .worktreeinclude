@@ -1,0 +1,3 @@
+# Git-ignored files Claude Code copies into each new worktree: the repo's local Claude settings (allowed servers,
+# hidden skills, read-only Pylon and Slack, the local Fleet certificate).
+.claude/settings.local.json

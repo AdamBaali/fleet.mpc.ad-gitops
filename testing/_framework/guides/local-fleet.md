@@ -46,6 +46,8 @@ fleetctl gitops --context local -f <repo>/default.yml --dry-run
 - The server certificate is self-signed. `up` adds `NODE_EXTRA_CA_CERTS` to the checkout's
   `.claude/settings.local.json`, which git ignores. `reset` keeps the certificate, so that trust lasts.
 - A session started before the first `up` loads the certificate at its next start. Run `/mcp` to reconnect after a reset.
+- New worktrees get the main checkout's `.claude/settings.local.json` through `.worktreeinclude`. `up` copies it when a
+  worktree was made with plain `git worktree add`, and also copies the MCP servers switched off in the main checkout.
 
 
 ## Hosts
