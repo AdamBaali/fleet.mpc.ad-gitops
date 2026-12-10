@@ -66,5 +66,5 @@ The reports file is generated. Change the generator in `private/`, then run:
 
 ```bash
 python3 testing/mac-readiness/tools/sqlite-logic-check.py
-python3 .claude/skills/fleet-gitops/scripts/validate.py
+python3 .agents/skills/fleet-gitops/scripts/validate.py
 ```

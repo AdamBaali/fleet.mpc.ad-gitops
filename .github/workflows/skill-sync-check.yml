@@ -1,0 +1,58 @@
+name: 'Check the fleet-gitops skill against Fleet'
+
+# Fleet changes the skill that `fleetctl new` ships whenever GitOps changes. A stale copy here
+# teaches Claude old keys, so check weekly and open an issue when it falls behind.
+on:
+  schedule:
+    - cron: '0 7 * * 1' # Mondays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # An issue, not a pull request: the repository does not let Actions open pull requests.
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compare with fleetdm/fleet main
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          .github/scripts/sync-fleet-gitops-skill.sh --check > drift.diff
+          echo "drift=$?" >> "$GITHUB_OUTPUT"
+          tail -1 drift.diff
+
+      - name: Open or update the drift issue
+        if: steps.check.outputs.drift == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'The fleet-gitops skill is behind Fleet main'
+        run: |
+          {
+            echo "The weekly check found changes in Fleet's \`fleet-gitops\` skill (\`cmd/fleetctl/fleetctl/templates/new\` in fleetdm/fleet)."
+            echo
+            echo 'To update, run this on a branch and open a pull request:'
+            echo
+            echo '```bash'
+            echo '.github/scripts/sync-fleet-gitops-skill.sh'
+            echo '```'
+            echo
+            echo "<details><summary>Changes ($(grep -c '^[-+][^-+]' drift.diff) lines)</summary>"
+            echo
+            echo '```diff'
+            head -c 50000 drift.diff
+            echo '```'
+            echo '</details>'
+          } > body.md
+          n=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue edit "$n" --body-file body.md; else gh issue create --title "$TITLE" --body-file body.md; fi
+
+      - name: Fail on an error other than drift
+        if: steps.check.outputs.drift != '0' && steps.check.outputs.drift != '1'
+        run: exit 1
