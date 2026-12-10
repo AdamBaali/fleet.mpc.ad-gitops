@@ -4,7 +4,7 @@
 # Anyone who finds the URL reaches the Fleet login page: stop the tunnel when the test ends.
 #
 # Usage: fleet-tunnel.sh quick                 a random https://<words>.trycloudflare.com name, no Cloudflare account
-#        fleet-tunnel.sh named <hostname>      your own name (for example fleet-dev.example.com); needs a one-time
+#        fleet-tunnel.sh named <hostname>      your own name (for example dev.example.com); needs a one-time
 #                                              `cloudflared tunnel login` by you in the browser, for a zone you own
 #        fleet-tunnel.sh url | stop | status
 # Then point Fleet at the name, so packages and MDM use it:
@@ -34,9 +34,13 @@ case "${1:-}" in
   named)
     host="${2:?usage: fleet-tunnel.sh named <hostname>}"
     [ -f "$HOME/.cloudflared/cert.pem" ] || { echo "run 'cloudflared tunnel login' first (opens the browser; you pick the zone)" >&2; exit 1; }
-    cloudflared tunnel list -o json 2>/dev/null | grep -q "\"name\":\"$TUN\"" || cloudflared tunnel create "$TUN" >/dev/null
-    cloudflared tunnel route dns --overwrite-dns "$TUN" "$host" >/dev/null
+    cloudflared tunnel info "$TUN" >/dev/null 2>&1 || cloudflared tunnel create "$TUN" >/dev/null
+    # No --overwrite-dns: a typo such as fleet.mpc.ad would repoint a live server. An existing record makes this fail instead.
+    out=$(cloudflared tunnel route dns "$TUN" "$host" 2>&1) || { echo "$out" | grep -q 'already exists' || { echo "$out" >&2; exit 1; }; }
+    # cloudflared adds the login's zone to a name outside it, so say which record it made.
+    echo "$out" | grep -oE 'CNAME [^ ]+' >&2 || true
     start run --url "$ORIGIN" "$TUN"
+    for _ in $(seq 1 30); do grep -q 'Registered tunnel connection' "$D/tunnel.log" && break; sleep 1; done
     echo "https://$host" | tee "$D/tunnel.url" ;;
   url)    cat "$D/tunnel.url" ;;
   status) if [ -f "$D/tunnel.pid" ] && kill -0 "$(cat "$D/tunnel.pid")" 2>/dev/null; then echo "running: $(cat "$D/tunnel.url" 2>/dev/null)"; else echo "stopped"; fi ;;

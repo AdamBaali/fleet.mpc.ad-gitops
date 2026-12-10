@@ -82,7 +82,7 @@ Some tests need Fleet on a public HTTPS name: a phone on mobile data, an IdP cal
 ```bash
 brew install cloudflared                          # once
 local/fleet-tunnel.sh quick                       # https://<words>.trycloudflare.com, no account
-local/fleet-tunnel.sh named fleet-dev.<your-zone> # your own name; run `cloudflared tunnel login` yourself first
+local/fleet-tunnel.sh named dev.<your-zone>       # your own name; run `cloudflared tunnel login` yourself first
 bin/fleet-api.sh send PATCH /api/v1/fleet/config '{"server_settings":{"server_url":"https://<name>"}}'
 local/fleet-tunnel.sh stop
 ```
@@ -90,7 +90,9 @@ local/fleet-tunnel.sh stop
 - `quick` waits until the name resolves before printing it. macOS caches a "no such host" answer, so an early request breaks the name for minutes.
 - Build packages for hosts off this Mac with `--host-url https://<name>`. Lab VMs can keep the local address.
 - Anyone who finds the URL reaches the Fleet login page. Stop the tunnel when the test ends.
-- Do sign-ins and API work through `https://localhost:8412`. It is the same server, and Claude enters test credentials only on local or test-labelled names. For a named tunnel, pick a name with a test label such as `fleet-dev` or `staging`.
+- `named` creates the tunnel `fleet-lab` and a CNAME once, and reuses both after that. It refuses to replace a DNS record that points elsewhere, so a typo cannot repoint a live server.
+- The admin password is random and lives in `~/.fleet-lab/local/admin.pw`. MySQL listens on localhost only, so the tunnel exposes the Fleet login page and nothing else.
+- Do sign-ins and API work through `https://localhost:8412`. It is the same server, and Claude enters test credentials only on local or test-labelled names. For a named tunnel, pick a name with a test label such as `dev` or `staging`.
 - The Cloudflare account login is yours. `cloudflared tunnel login` opens the browser once and leaves `~/.cloudflared/cert.pem`, which the script uses after that.
 
 ## Fleet 5 API changes the helpers handle
