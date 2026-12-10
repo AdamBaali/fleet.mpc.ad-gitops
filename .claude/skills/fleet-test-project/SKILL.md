@@ -8,7 +8,8 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 Task: $ARGUMENTS
 
-Read `testing/_framework/README.md` (rules and commands) first.
+Read `testing/_framework/README.md` (rules and commands) first. Then run `testing/_framework/local/fleet-local.sh up`
+without asking: it starts the local Fleet and its `fleet-local` MCP server, and does nothing when both are ready.
 
 1. Read the issue in full with comments, and the code at the customer's release tag.
 2. `testing/_framework/bin/new-project.sh <topic>-<issue number> "<title>"`. Names, Slack, and ticket links go only in `private/`.

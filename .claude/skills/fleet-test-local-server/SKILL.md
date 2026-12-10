@@ -14,7 +14,7 @@ Read `testing/_framework/guides/local-fleet.md` and `guides/lab-capacity.md`. Th
    existing hosts. For a public HTTPS name, run `local/fleet-tunnel.sh` (see the guide). Say which server and why in
    `TEST_PLAN.md`.
 2. `testing/_framework/local/fleet-local.sh up <tag>` with the customer's Fleet version (for example `v4.96.0`). Record
-   `fleet-local.sh status` as the first evidence item. Run `bin/status.sh` first: another session may already use it;
+   `fleet-local.sh status` as the first evidence item. `up` also sets up the `fleet-local` MCP server. Run `bin/status.sh` first: another session may already use it;
    then make your own fleet instead of resetting.
 3. `eval "$(testing/_framework/local/fleet-local.sh env)"; export FLEET_ENV=/dev/null` before `bin/fleet-api.sh` and
    `bin/build-fleetd.sh`. Use `fleetctl ... --context local` for fleetctl.
