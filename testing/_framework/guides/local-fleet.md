@@ -69,10 +69,29 @@ evidence of what a real host reports. `sim-stop` ends them; their host records s
 |---|---|
 | Premium features (`--dev_license`): fleets, policies, scripts, software, reports, labels | Real Apple MDM: the APNs certificate is self-made, so Apple never delivers a push |
 | MDM shows as on, so profile and MDM UI and API paths run | ABM, ADE, VPP, Android Enterprise |
-| GitOps dry runs and applies with `--context local` | Anything reached from outside this Mac |
+| GitOps dry runs and applies with `--context local` | Anything reached from outside this Mac, unless a tunnel is up (below) |
 | Webhooks and mock IdPs on this Mac (private network integrations are allowed) | Email (no SMTP) |
 | MySQL on `127.0.0.1:3316` (root / toor) for SQL checks | |
 
+
+## A public name with a Cloudflare Tunnel
+
+Some tests need Fleet on a public HTTPS name: a phone on mobile data, an IdP callback, a webhook from a cloud service, or a host off this Mac.
+`local/fleet-tunnel.sh` publishes the local Fleet through a Cloudflare Tunnel. Cloudflare serves a real certificate, so fleetd needs no `--insecure`.
+
+```bash
+brew install cloudflared                          # once
+local/fleet-tunnel.sh quick                       # https://<words>.trycloudflare.com, no account
+local/fleet-tunnel.sh named fleet-dev.<your-zone> # your own name; run `cloudflared tunnel login` yourself first
+bin/fleet-api.sh send PATCH /api/v1/fleet/config '{"server_settings":{"server_url":"https://<name>"}}'
+local/fleet-tunnel.sh stop
+```
+
+- `quick` waits until the name resolves before printing it. macOS caches a "no such host" answer, so an early request breaks the name for minutes.
+- Build packages for hosts off this Mac with `--host-url https://<name>`. Lab VMs can keep the local address.
+- Anyone who finds the URL reaches the Fleet login page. Stop the tunnel when the test ends.
+- Do sign-ins and API work through `https://localhost:8412`. It is the same server, and Claude enters test credentials only on local or test-labelled names. For a named tunnel, pick a name with a test label such as `fleet-dev` or `staging`.
+- The Cloudflare account login is yours. `cloudflared tunnel login` opens the browser once and leaves `~/.cloudflared/cert.pem`, which the script uses after that.
 
 ## Fleet 5 API changes the helpers handle
 

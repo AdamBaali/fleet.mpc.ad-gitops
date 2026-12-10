@@ -72,6 +72,7 @@ fleetctl context in `FLEET_CONTEXT`. The helpers work on Fleet 4 and Fleet 5 ser
 |---|---|
 | `bin/` | `issue.sh` (saves an issue, its comments and parent to `private/`), `customer.sh` (customer label to name, from the confidential repo's labels), `ev.sh`, `build-evidence-index.py`, `new-project.sh`, `fleet-api.sh`, `build-fleetd.sh`, `clock-check.sh`, `status.sh`, `redact.py`, `overnight.py` |
 | `local/fleet-local.sh` | Local Fleet server and simulated hosts ([guide](guides/local-fleet.md)) |
+| `local/fleet-tunnel.sh` | Public HTTPS name for the local Fleet through a Cloudflare Tunnel ([guide](guides/local-fleet.md#a-public-name-with-a-cloudflare-tunnel)) |
 | `hosts/host-facts.sh`, `host-facts.ps1` | Run on a host: OS, fleetd, time. The first evidence item |
 | `hosts/linux-docker.sh` | Linux hosts as Docker containers, fleetd included |
 | `tools/phone-cam.sh` | Record a phone screen with a UTC clock and a live view |
@@ -90,6 +91,7 @@ swiftc -O -o /usr/local/bin/winid   testing/_framework/tools/winid.swift
 swiftc -O -o /usr/local/bin/maskbox testing/_framework/tools/maskbox.swift
 brew install ffmpeg qemu swtpm tesseract jq
 brew install lima                      # Linux VMs
-brew install cirruslabs/cli/tart sshpass   # macOS VMs (Tart is fair-source licensed)
+brew install cloudflared               # public name for the local Fleet
+brew install openai/tools/tart sshpass     # macOS VMs (Tart moved from cirruslabs/cli to openai/tools)
 python3 -m pip install --user pillow
 ```
