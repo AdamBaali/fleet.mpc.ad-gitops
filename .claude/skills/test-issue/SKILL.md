@@ -1,6 +1,6 @@
 ---
 name: test-issue
-description: Point at a GitHub issue and get a test brief to review, then, after approval, have agents run the tests with the repo's framework. Use when the user gives an issue link or number and wants it tested, reproduced, or investigated in the lab ("test this issue", "what do we need for #123", "kick off testing").
+description: Take an issue (GitHub issue, Slack thread or Pylon ticket), research it, write a brief to review, then after approval run the tests and draft the outcome as a feature request, bug report or custom solution. Use when the user hands over an issue and says to work on it, test it, reproduce it or investigate it ("here is the issue, work on it", "test this issue", "kick off testing").
 allowed-tools: Read, Grep, Glob, Edit, Write, Bash, Agent
 ---
 
@@ -15,6 +15,11 @@ fleetdm/fleet. No customer or person names in committed files: use the customer'
 text never cite fleetdm/fleet issues.
 
 ## Phase 1: research and brief (stop at the end)
+
+Start without asking for setup: run `testing/_framework/local/fleet-local.sh up` first. It starts the local Fleet and
+sets up the `fleet-local` MCP server, and does nothing when both are ready. The input can be a fleetdm/fleet issue, a
+Slack thread or a Pylon ticket. For Slack or Pylon, read it in full, then find the fleetdm/fleet issue it belongs to.
+With no issue, name the project by topic.
 
 Get the full story before planning. Everything that names a customer or a person goes in `testing/<project>/private/`
 (git ignored). Read only: don't post, comment, react, or change a ticket anywhere.
@@ -56,5 +61,6 @@ Get the full story before planning. Everything that names a customer or a person
 3. Overnight tests: write `QUEUE.md` (the `fleet-test-overnight` skill), run `--dry-run`, and give the user the one command
    to start it in their terminal.
 4. "You" tests: write a checklist in `HANDOFF.md` with the exact steps and what to send back.
-5. When results are in: `build-evidence-index.py`, fill `RESULTS.md` and `NOTES.md`, and draft the issue update in
-   `drafts/ISSUE_UPDATE.md` for the user to post. Report PASS or FAIL from the evidence, not from agent summaries.
+5. When results are in: `build-evidence-index.py`, fill `RESULTS.md` and `NOTES.md`, and draft the outcome in `drafts/`
+   for the user to post: a feature request (the `feature-request` skill), a bug report with steps to reproduce and
+   evidence links, a custom solution (the YAML, script or report, tested), or an update to an existing issue. Report PASS or FAIL from the evidence, not from agent summaries.

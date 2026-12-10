@@ -9,9 +9,10 @@
 #        fleet-local.sh sim <count> [os templates] [mdm probability]
 #                                          simulated hosts with osquery-perf, e.g. sim 200 macos_14.1.2:100,windows_11:100
 #        fleet-local.sh sim-stop
+#        fleet-local.sh mcp                set up Claude Code's fleet-local MCP server (up does this too)
 #        fleet-local.sh logs               the Fleet server's last 100 log lines
 #        fleet-local.sh down               stop, keep data
-#        fleet-local.sh reset              stop and delete all data
+#        fleet-local.sh reset              stop and delete all data except the server certificate
 #
 # State lives in ~/.fleet-lab/local (outside the repo): compose file, certificates, admin password, API token.
 # fleetctl gets a context named "local":  fleetctl get hosts --context local
@@ -29,17 +30,18 @@ ready() { for _ in $(seq 1 ${1:-60}); do curl -skf "$URL/healthz" >/dev/null && 
 
 write_compose() { # tag
   mkdir -p "$D"; chmod 700 "$D"; cd "$D"
-  if [ ! -f server.crt ]; then
-    # One certificate for every name a lab host uses to reach this Mac.
-    openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout server.key -out server.crt -subj "/CN=fleet-local" \
-      -addext "subjectAltName=DNS:localhost,DNS:host.docker.internal,DNS:host.lima.internal,IP:127.0.0.1,IP:192.168.64.1,IP:10.0.2.2" 2>/dev/null
-    openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout apns.key -out apns.crt \
-      -subj "/UID=com.apple.mgmt.External.fleet-local" 2>/dev/null
-    openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout scep.key -out scep.crt -subj "/CN=fleet-local SCEP CA" \
-      -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign,digitalSignature" 2>/dev/null
-    openssl rand -hex 32 > private.key; openssl rand -hex 16 > scep.challenge
-    chmod 600 ./*.key scep.challenge
-  fi
+  # Each file is made once. reset keeps server.crt, so Claude Code's trust in it (NODE_EXTRA_CA_CERTS) survives.
+  [ -f server.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout server.key -out server.crt \
+    -subj "/CN=fleet-local" 2>/dev/null \
+    -addext "subjectAltName=DNS:localhost,DNS:host.docker.internal,DNS:host.lima.internal,IP:127.0.0.1,IP:192.168.64.1,IP:10.0.2.2"
+  [ -f apns.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout apns.key -out apns.crt \
+    -subj "/UID=com.apple.mgmt.External.fleet-local" 2>/dev/null
+  [ -f scep.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout scep.key -out scep.crt \
+    -subj "/CN=fleet-local SCEP CA" -addext "basicConstraints=critical,CA:TRUE" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign,digitalSignature" 2>/dev/null
+  [ -f private.key ] || openssl rand -hex 32 > private.key
+  [ -f scep.challenge ] || openssl rand -hex 16 > scep.challenge
+  chmod 600 ./*.key scep.challenge
   ind() { sed 's/^/        /' "$1"; }
   cat > compose.yml <<Y
 # Written by testing/_framework/local/fleet-local.sh. Edit the script, not this file.
@@ -97,6 +99,37 @@ first_setup() {
   dc restart fleet >/dev/null; ready
 }
 
+# Fleet's MCP endpoint accepts API-only users only. Claude Code reads the token from mcp.token at each connect
+# (headersHelper), so a new token after a reset needs no change to its config.
+mcp_setup() {
+  local t="$D/mcp.token" root out
+  if ! { [ -s "$t" ] && curl -skf -o /dev/null -H "Authorization: Bearer $(cat "$t")" "$URL/api/v1/fleet/me"; }; then
+    # The old token is gone or the data was reset: replace the user, since Fleet never shows a token twice.
+    curl -sk -H "Authorization: Bearer $(token)" "$URL/api/v1/fleet/users" | python3 -I -c '
+import json,sys
+for u in json.load(sys.stdin).get("users",[]):
+    if u.get("api_only") and u.get("name")=="Claude MCP": print(u["id"])' | while read -r id; do
+      curl -skf -X DELETE -H "Authorization: Bearer $(token)" "$URL/api/v1/fleet/users/$id" >/dev/null; done
+    out=$(fleetctl user create --context local --api-only --name "Claude MCP" --global-role admin 2>&1)
+    (umask 077; printf '%s' "$out" | grep -oE '[A-Za-z0-9+/=_-]{40,}' | tail -1 > "$t")
+    [ -s "$t" ] || { echo "could not create the MCP user" >&2; return 1; }
+  fi
+  command -v claude >/dev/null || return 0
+  root=$(git -C "$(dirname "$SELF")" rev-parse --show-toplevel)
+  # Registered per checkout (local scope), so other repos never see this server.
+  (cd "$root" && claude mcp get fleet-local >/dev/null 2>&1 || claude mcp add-json --scope local fleet-local \
+    "{\"type\":\"http\",\"url\":\"$URL/api/v1/fleet/mcp\",\"headersHelper\":\"printf '{\\\"Authorization\\\":\\\"Bearer %s\\\"}' \\\"\$(cat $t)\\\"\"}" >/dev/null)
+  # The server certificate is self-signed. Trust that one file for this checkout, not all TLS.
+  python3 -I - "$root/.claude/settings.local.json" "$D/server.crt" <<'P'
+import json,os,sys
+p,crt=sys.argv[1:]; d=json.load(open(p)) if os.path.exists(p) else {}
+if d.get("env",{}).get("NODE_EXTRA_CA_CERTS")!=crt:
+    d.setdefault("env",{})["NODE_EXTRA_CA_CERTS"]=crt
+    os.makedirs(os.path.dirname(p),exist_ok=True); open(p,"w").write(json.dumps(d,indent=2)+"\n")
+    print("Claude Code now trusts the local Fleet certificate here. New sessions pick it up.")
+P
+}
+
 token() { awk '/^  local:/{c=1;next} c&&/^  [^ ]/{c=0} c&&/token:/{print $2;exit}' "$HOME/.fleet/config"; }
 
 case "${1:-}" in
@@ -110,7 +143,11 @@ case "${1:-}" in
     [ -f "$D/admin.pw" ] || first_setup
     # A token expires; log in again each time so it is current.
     fleetctl login --context local --email admin@fleet-local.test --password "$(cat "$D/admin.pw")" >/dev/null
+    mcp_setup
     "$SELF" status ;;
+  mcp)
+    curl -skf "$URL/healthz" >/dev/null || { echo "not running (fleet-local.sh up)"; exit 1; }
+    mcp_setup && echo "fleet-local MCP ready: $URL/api/v1/fleet/mcp" ;;
   status)
     curl -skf "$URL/healthz" >/dev/null || { echo "not running (fleet-local.sh up)"; exit 0; }
     v=$(curl -sk -H "Authorization: Bearer $(token)" "$URL/api/v1/fleet/version" | python3 -I -c 'import json,sys;print(json.load(sys.stdin).get("version"))')
@@ -142,6 +179,8 @@ case "${1:-}" in
   down)  "$SELF" sim-stop >/dev/null; dc down ;;
   reset)
     "$SELF" sim-stop >/dev/null; [ -f "$D/compose.yml" ] && dc down -v
-    rm -rf "$D"; fleetctl config set --context local --address "$URL" >/dev/null 2>&1 || true; echo "deleted $D" ;;
-  *) sed -n '2,24p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    # Keep the server certificate: Claude Code trusts this exact file, and loads it only when a session starts.
+    find "$D" -mindepth 1 ! -name server.crt ! -name server.key -exec rm -rf {} + 2>/dev/null || true
+    fleetctl config set --context local --address "$URL" >/dev/null 2>&1 || true; echo "deleted the data in $D" ;;
+  *) sed -n '2,25p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

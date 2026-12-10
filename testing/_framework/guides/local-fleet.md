@@ -15,7 +15,7 @@ testing/_framework/local/fleet-local.sh up             # latest image; first run
 testing/_framework/local/fleet-local.sh up v4.96.0     # a customer's version (the tag sticks until you pass another)
 testing/_framework/local/fleet-local.sh status
 testing/_framework/local/fleet-local.sh down           # stop, keep data
-testing/_framework/local/fleet-local.sh reset          # stop and delete everything
+testing/_framework/local/fleet-local.sh reset          # stop and delete everything but the server certificate
 ```
 
 State lives in `~/.fleet-lab/local`, outside the repo: certificates, the compose file, the admin password (`admin.pw`,
@@ -35,6 +35,17 @@ fleetctl gitops --context local -f <repo>/default.yml --dry-run
 ```
 
 `fleet-api.sh` also reads a fleetctl context directly: `FLEET_CONTEXT=local FLEET_INSECURE=1`.
+
+### Claude Code's Fleet MCP
+
+`up` sets up a `fleet-local` MCP server for the checkout it runs from, so Claude can query the local Fleet:
+
+- Fleet's MCP endpoint takes API-only users only. `up` creates one, named "Claude MCP", and keeps its token in
+  `~/.fleet-lab/local/mcp.token`. After a `reset`, the next `up` makes a new user and token.
+- Claude Code reads the token from that file at each connect, so a new token needs no config change.
+- The server certificate is self-signed. `up` adds `NODE_EXTRA_CA_CERTS` to the checkout's
+  `.claude/settings.local.json`, which git ignores. `reset` keeps the certificate, so that trust lasts.
+- A session started before the first `up` loads the certificate at its next start. Run `/mcp` to reconnect after a reset.
 
 
 ## Hosts
